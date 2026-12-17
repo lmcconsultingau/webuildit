@@ -14,6 +14,10 @@ return [
     |
     */
 
+    'facebook' => [
+        'page_url' => env('FACEBOOK_PAGE_URL', 'https://www.facebook.com/webuilditforyouaustralia/'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],
