@@ -1,8 +1,27 @@
 <?php
 
 use Dom\HTMLDocument;
+use Illuminate\Support\Facades\Process;
 
 use function Pest\Laravel\get;
+
+test('production keeps the coming soon page and health check available without account routes', function () {
+    $result = Process::env(['APP_ENV' => 'production'])
+        ->run([PHP_BINARY, base_path('artisan'), 'route:list', '--json', '--no-interaction'])
+        ->throw();
+
+    $uris = array_column(json_decode($result->output(), true, flags: JSON_THROW_ON_ERROR), 'uri');
+
+    expect($uris)->toContain('/', 'up');
+
+    foreach ([
+        'login', 'logout', 'register', 'forgot-password', 'reset-password/{token}', 'reset-password',
+        'user/confirm-password', 'email/verify', 'two-factor-challenge', 'passkeys/login',
+        '.well-known/passkey-endpoints', 'dashboard', 'settings', 'settings/profile', 'settings/security',
+    ] as $uri) {
+        expect($uris)->not->toContain($uri);
+    }
+});
 
 test('visitors see the Geelong launch announcement without a follow button when the page URL is missing', function () {
     config(['services.facebook.page_url' => null]);

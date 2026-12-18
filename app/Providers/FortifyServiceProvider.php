@@ -20,7 +20,9 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        if (! $this->app->environment('local', 'testing')) {
+            Fortify::ignoreRoutes();
+        }
     }
 
     /**
