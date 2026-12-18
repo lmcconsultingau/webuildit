@@ -14,7 +14,7 @@
         @vite('resources/css/app.css')
     </head>
     <body class="grid min-h-dvh grid-cols-1 grid-rows-[auto_1fr_auto] bg-royal text-white min-[34rem]:landscape:grid-cols-2 min-[34rem]:landscape:grid-rows-[1fr_auto]">
-        <main class="flex items-center justify-center px-[7.5%] pt-[4svh] pb-[3svh] lg:landscape:not-any-pointer-coarse:pb-0">
+        <main class="flex items-center justify-center px-[7.5%] pt-[4svh] pb-[2svh] lg:landscape:not-any-pointer-coarse:pb-0">
             <div class="@container w-full max-w-[clamp(16rem,calc(42svh-2rem),36rem)] min-[34rem]:landscape:max-w-[clamp(14rem,calc(75svh-3rem),42rem)]">
                 <img
                     src="{{ asset('images/we-build-it.webp') }}"
@@ -29,7 +29,7 @@
                 </flux:text>
 
                 <flux:heading level="1" class="mt-[4cqw] font-display text-[18cqw]! leading-[1.04] font-extrabold! tracking-[-0.045em] text-white [word-spacing:0.1em] min-[34rem]:landscape:text-[13.3cqw]!">
-                    <span class="block min-[34rem]:landscape:text-[17cqw]">Get your</span>
+                    <span class="mb-[0.21em] block min-[34rem]:landscape:mb-[0.12em] min-[34rem]:landscape:text-[17cqw]">Get your</span>
                     <span class="text-sunshine">weekend</span> back.
                 </flux:heading>
 
@@ -53,7 +53,7 @@
             </div>
         </main>
 
-        <div class="relative min-h-[30svh] border-t-[6px] border-sunshine min-[34rem]:landscape:border-t-0 min-[34rem]:landscape:border-l-[6px] lg:landscape:not-any-pointer-coarse:row-span-2">
+        <div class="relative min-h-[29svh] border-t-[6px] border-sunshine min-[34rem]:landscape:border-t-0 min-[34rem]:landscape:border-l-[6px] lg:landscape:not-any-pointer-coarse:row-span-2">
             <img
                 src="{{ asset('images/dining-room.webp') }}"
                 alt=""
