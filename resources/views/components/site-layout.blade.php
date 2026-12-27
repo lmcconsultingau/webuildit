@@ -7,6 +7,28 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="theme-color" content="#1044cc">
         <title>{{ $title }}</title>
+        @php
+            $pageRoute = Route::currentRouteName();
+            $metaDescription = match ($pageRoute) {
+                'home' => __('We assemble flatpack furniture and set up products in homes across Geelong and nearby suburbs. We take the packaging away and recycle as much as we can.'),
+                'pricing' => __('We charge $60 for the first hour and $50 per hour after that, billed by the minute. Check travel fees, deposit refunds and payment options.'),
+                'booking' => __('Book a visit in Geelong for flatpack assembly, product setup or both. Tell us about the job, choose a time and review your estimated cost.'),
+                'quote' => __('Get a free quote for flatpack assembly or product setup in Geelong. Send us a photo or product link to help us estimate the time and cost.'),
+                'contact' => __('Ask us about our services or get help with a booking or quote. We’ll reply within one business day after you confirm your email address.'),
+                'privacy' => __('Find out how we use your contact details and job photos, how long we keep them and how to ask us to update or delete your information.'),
+                'terms' => __('Read our terms for quotes and bookings, including when your visit is confirmed, how we charge for extra time and what happens if you cancel or reschedule.'),
+                default => null,
+            };
+            $privateForm = request()->routeIs('booking', 'quote', 'contact')
+                && request()->hasAny(['draft', 'reference', 'quote', 'repeat', 'booking', 'change']);
+        @endphp
+        @if (! $metaDescription || $privateForm)
+            <meta name="robots" content="noindex">
+        @endif
+        @if ($metaDescription)
+            <meta name="description" content="{{ $metaDescription }}">
+            <link rel="canonical" href="{{ route($pageRoute) }}">
+        @endif
         <link rel="icon" type="image/png" href="{{ asset('images/we-build-it-icon.png') }}">
         <link rel="apple-touch-icon" href="{{ asset('images/we-build-it-icon.png') }}">
 

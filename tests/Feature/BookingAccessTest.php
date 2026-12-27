@@ -48,6 +48,7 @@ test('the email received on deletion opens only that visit and keeps change requ
     $this->get(route('contact', $query))->assertNotFound();
     $this->get($url)->assertRedirect(route('bookings.show', $visit->reference));
     $this->get(route('bookings.show', $visit->reference))->assertOk()
+        ->assertSee('<meta name="robots" content="noindex">', false)
         ->assertSeeText($visit->customerReference())->assertSee(route('contact', $query));
     $this->get(route('bookings.show', $other->reference))->assertDontSeeText($other->customerReference());
     $this->get(route('contact', ['booking' => $other->reference]))->assertNotFound();

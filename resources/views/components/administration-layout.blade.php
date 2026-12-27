@@ -6,6 +6,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="theme-color" content="#1044cc">
+        <meta name="robots" content="noindex">
         <title>{{ $title }}</title>
         <link rel="icon" type="image/png" href="{{ asset('images/we-build-it-icon.png') }}">
         <link rel="apple-touch-icon" href="{{ asset('images/we-build-it-icon.png') }}">

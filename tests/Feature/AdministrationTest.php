@@ -53,7 +53,8 @@ test('verified administrators can open administration until their role is remove
     $user = User::factory()->create()->assignRole('administrator');
 
     $this->actingAs($user)->get(route('dashboard'))->assertOk()->assertSee(route('administration'));
-    $this->get(route('administration'))->assertOk()->assertSeeText('Administration')->assertSee(route('dashboard'));
+    $this->get(route('administration'))->assertOk()->assertSeeText('Administration')->assertSee(route('dashboard'))
+        ->assertSee('<meta name="robots" content="noindex">', false);
 
     $user->removeRole('administrator');
     $this->get(route('administration'))->assertForbidden();
