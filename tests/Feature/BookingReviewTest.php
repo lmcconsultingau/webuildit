@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Notifications\BookingUpdate;
 use Carbon\CarbonImmutable;
 use Database\Seeders\AdministrationSeeder;
+use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Queue\Events\JobQueueing;
@@ -650,13 +651,18 @@ test('the payment element uses the selected methods and only confirms the $20 de
     expect($messages)->toBeEmpty();
     $visit->call('refreshDeposit')->assertNoRedirect()->assertSeeText('Booking confirmed')
         ->assertDontSee('cs_test_visit_secret_example')->assertDontSee('id="booking-card"', false);
-    $this->get(route('booking', ['reference' => $reference]))
+    $result = $this->get(route('booking', ['reference' => $reference]))
         ->assertSeeText('Booking confirmed')->assertSeeText('Test payment received')
         ->assertSeeText('Thanks, Alex.')->assertSeeText(BookingRequest::sole()->customerReference())
         ->assertSeeText('1:00 pm to 3:00 pm')->assertSeeText('1 Example Street, Geelong VIC 3220')
         ->assertSeeTextInOrder(['2 hours', '$110', 'Travel', '$15', 'Estimated total', '$125', 'Deposit paid', '$20', 'Estimated balance', '$105'])
         ->assertSeeText('Flatpack assembly and Product setup')->assertSeeText('Table and computer')
         ->assertSeeText('Print confirmation');
+    $page = HTMLDocument::createFromString($result->content());
+    $bookNow = $page->querySelector('header a[data-book-now]');
+    expect($bookNow?->getAttribute('href'))->toBe(route('booking'));
+    $this->get($bookNow->getAttribute('href'))->assertOk()
+        ->assertSee('id="your-job"', false)->assertDontSeeText('Table and computer');
     $this->assertDatabaseHas('booking_requests', ['status' => 'paid']);
     expect($messages)->toHaveCount(2);
     $confirmation = $messages[0]->getOriginalMessage();

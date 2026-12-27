@@ -164,12 +164,14 @@
         url.searchParams.set('draft', $wire.reference)
         history.replaceState({ ...history.state, bookingPage: history.state?.bookingPage ?? 'start' }, '', url)
 
-        document.querySelector('a[href="#your-job"]')?.addEventListener('click', event => {
+        document.querySelector('header [data-book-now]')?.addEventListener('click', event => {
             if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
-            event.preventDefault()
             const form = $wire.$el.querySelector('#your-job')
-            form?.scrollIntoView()
-            form?.querySelector('h2')?.focus({ preventScroll: true })
+            if (!form) return
+
+            event.preventDefault()
+            form.scrollIntoView()
+            form.querySelector('h2')?.focus({ preventScroll: true })
         })
 
         // Reuse one extra entry while the customer is beyond the first step.

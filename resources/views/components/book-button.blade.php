@@ -1,7 +1,8 @@
 @props(['compact' => false])
 
 <flux:button
-    :href="request()->routeIs('booking') ? '#your-job' : route('booking')"
+    :href="route('booking')"
+    data-book-now
     variant="primary"
     icon:trailing="arrow-right"
     icon-trailing:class="size-[1.1em]!"
