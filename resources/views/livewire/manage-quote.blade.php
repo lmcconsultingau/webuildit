@@ -35,7 +35,9 @@
                     <flux:heading level="2" class="font-display text-2xl! font-extrabold!">{{ __('Your job') }}</flux:heading>
                     <p class="whitespace-pre-line">{{ $quote->job['description'] }}</p>
                     @foreach ($quote->job['productLinks'] as $link)
-                        <flux:link :href="$link" external rel="noopener noreferrer" class="text-royal!">{{ $link }}</flux:link>
+                        <flux:link :href="$link" external rel="noopener noreferrer" class="text-royal!">
+                            {{ $link }}<span class="sr-only"> {{ __('(opens in a new tab)') }}</span>
+                        </flux:link>
                     @endforeach
                     @if ($quote->job['photos'])
                         <div class="flex flex-wrap gap-3">
@@ -83,7 +85,7 @@
                             <p class="mb-1 text-sm text-slate-700"><strong>{{ $entry['from'] === 'customer' ? __('You') : __('We Build It') }}</strong> · {{ CarbonImmutable::parse($entry['date'])->timezone('Australia/Melbourne')->format('j F Y, g:i a') }}</p>
                             <p class="whitespace-pre-line">{{ $entry['text'] }}</p>
                             @foreach ($entry['links'] as $link)
-                                <p><flux:link :href="$link" external rel="noopener noreferrer" class="text-royal!">{{ $link }}</flux:link></p>
+                                <p><flux:link :href="$link" external rel="noopener noreferrer" class="text-royal!">{{ $link }}<span class="sr-only"> {{ __('(opens in a new tab)') }}</span></flux:link></p>
                             @endforeach
                             @if ($entry['photos'])
                                 <p>{{ trans_choice('One photo supplied.|:count photos supplied.', count($entry['photos'])) }}</p>

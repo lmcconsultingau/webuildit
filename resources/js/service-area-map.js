@@ -28,7 +28,7 @@ function initialiseMap() {
     viewer.attributionControl.setPrefix(false);
     imageOverlay(image.src, bounds, {
         alt: image.alt,
-        attribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>',
+        attribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors<span class="sr-only"> (opens in a new tab)</span></a>',
     }).addTo(viewer);
 
     zoomIn.addEventListener('click', () => {

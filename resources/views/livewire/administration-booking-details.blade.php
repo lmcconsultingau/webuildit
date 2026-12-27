@@ -232,6 +232,7 @@
                     @if (Str::startsWith(Str::lower($link), ['https://', 'http://']))
                         <flux:link wire:key="product-{{ $loop->index }}" :href="$link" external rel="noopener noreferrer" class="w-fit text-royal!">
                             {{ __('Product link :number', ['number' => $loop->iteration]) }} ({{ parse_url($link, PHP_URL_HOST) }})
+                            <span class="sr-only">{{ __('(opens in a new tab)') }}</span>
                         </flux:link>
                     @endif
                 @endforeach

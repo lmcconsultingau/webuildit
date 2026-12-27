@@ -43,7 +43,9 @@
                         @endif
                         @foreach ($entry['links'] ?? [] as $link)
                             @if (Str::startsWith(Str::lower($link), ['https://', 'http://']))
-                                <flux:link wire:key="link-{{ $loop->parent->index }}-{{ $loop->index }}" :href="$link" external rel="noopener noreferrer" class="text-royal!">{{ $link }}</flux:link>
+                                <flux:link wire:key="link-{{ $loop->parent->index }}-{{ $loop->index }}" :href="$link" external rel="noopener noreferrer" class="text-royal!">
+                                    {{ $link }}<span class="sr-only"> {{ __('(opens in a new tab)') }}</span>
+                                </flux:link>
                             @endif
                         @endforeach
                         @if (! empty($entry['photos']))

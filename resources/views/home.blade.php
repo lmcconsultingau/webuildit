@@ -125,6 +125,7 @@
                 <figcaption class="mt-2 text-right text-xs @5xl/page:text-sm">
                     <flux:link href="https://www.openstreetmap.org/copyright" external rel="noopener" variant="subtle" class="text-slate-600! hover:text-slate-900!">
                         {{ __('© OpenStreetMap contributors') }}
+                        <span class="sr-only">{{ __('(opens in a new tab)') }}</span>
                     </flux:link>
                 </figcaption>
             </figure>

@@ -112,6 +112,7 @@
                     @if (filled(config('services.facebook.page_url')))
                         <flux:link :href="config('services.facebook.page_url')" external rel="noopener" variant="ghost" class="inline-flex! min-h-11 items-center text-white!">
                             {{ __('Facebook') }}
+                            <span class="sr-only">{{ __('(opens in a new tab)') }}</span>
                         </flux:link>
                     @endif
                     <flux:link :href="route('privacy')" variant="ghost" class="inline-flex! min-h-11 items-center text-white!">{{ __('Privacy') }}</flux:link>

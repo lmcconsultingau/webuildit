@@ -48,6 +48,7 @@
                         class="mt-[9cqw] h-auto! min-h-12 w-full rounded-xl! bg-sunshine! px-[6cqw]! py-[4cqw] font-display text-[6cqw]! font-extrabold! text-slate-950! hover:bg-yellow-300! focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-white min-[34rem]:landscape:w-auto"
                     >
                         {{ __('Follow us on Facebook') }}
+                        <span class="sr-only">{{ __('(opens in a new tab)') }}</span>
                     </flux:button>
                 @endif
             </div>

@@ -29,6 +29,7 @@
                 @foreach (array_filter($productLinks, 'filled') as $index => $link)
                     <flux:link wire:key="review-link-{{ $index }}" :href="$link" target="_blank" rel="noopener noreferrer" class="w-fit text-royal!">
                         {{ __('Product link :number', ['number' => $loop->iteration]) }} ({{ parse_url($link, PHP_URL_HOST) }})
+                        <span class="sr-only">{{ __('(opens in a new tab)') }}</span>
                     </flux:link>
                 @endforeach
                 @if ($photos)
