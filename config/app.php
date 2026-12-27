@@ -1,5 +1,7 @@
 <?php
 
+$environment = env('APP_ENV', 'production');
+
 return [
 
     /*
@@ -15,6 +17,13 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    'business_abn' => env('BUSINESS_ABN'),
+
+    'owner' => [
+        'email' => env('OWNER_EMAIL'),
+        'mobile' => env('OWNER_MOBILE'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment
@@ -26,7 +35,9 @@ return [
     |
     */
 
-    'env' => env('APP_ENV', 'production'),
+    'env' => $environment,
+
+    'site_live' => in_array($environment, ['local', 'testing'], true) || env('SITE_LIVE', false) === true,
 
     /*
     |--------------------------------------------------------------------------

@@ -18,6 +18,24 @@ return [
         'page_url' => env('FACEBOOK_PAGE_URL', 'https://www.facebook.com/webuilditforyouaustralia/'),
     ],
 
+    'google' => [
+        'places_key' => env('GOOGLE_PLACES_API_KEY'),
+        'routes_key' => env('GOOGLE_ROUTES_API_KEY'),
+        'booking_base' => env('BOOKING_BASE_ADDRESS'),
+    ],
+
+    'turnstile' => [
+        'site_key' => env('TURNSTILE_SITE_KEY'),
+        'secret_key' => env('TURNSTILE_SECRET_KEY'),
+    ],
+
+    'stripe' => [
+        'key' => env('STRIPE_KEY'),
+        'secret' => env('STRIPE_SECRET'),
+        'payment_method_configuration' => env('STRIPE_PAYMENT_METHOD_CONFIGURATION'),
+        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],
@@ -29,7 +47,15 @@ return [
     'ses' => [
         'key' => env('AWS_ACCESS_KEY_ID'),
         'secret' => env('AWS_SECRET_ACCESS_KEY'),
-        'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
+        'region' => env('AWS_SES_REGION', 'ap-southeast-4'),
+    ],
+
+    'sms' => [
+        'region' => env('AWS_SMS_REGION', 'ap-southeast-4'),
+        'identity' => env('AWS_SMS_ORIGINATION_IDENTITY'),
+        'key' => env('AWS_ACCESS_KEY_ID'),
+        'secret' => env('AWS_SECRET_ACCESS_KEY'),
+        'token' => env('AWS_SESSION_TOKEN'),
     ],
 
     'slack' => [
