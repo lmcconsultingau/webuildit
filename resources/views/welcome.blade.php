@@ -34,7 +34,7 @@
                 </flux:heading>
 
                 <flux:text class="mt-[6cqw] text-[clamp(1rem,6.6cqw,2.5rem)] leading-tight font-medium text-balance text-white">
-                    {{ __('Flat-pack assembly and product setup at your place.') }}
+                    {{ __('Flatpack assembly and product setup at your place.') }}
                 </flux:text>
 
                 @if (filled(config('services.facebook.page_url')))
