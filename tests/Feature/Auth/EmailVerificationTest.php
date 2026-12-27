@@ -2,8 +2,10 @@
 
 use App\Models\User;
 use Illuminate\Auth\Events\Verified;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Laravel\Fortify\Features;
 
@@ -18,13 +20,38 @@ test('email verification screen can be rendered', function () {
 
     $response = $this->actingAs($user)->get(route('verification.notice'));
 
-    $response->assertOk();
+    $response->assertOk()
+        ->assertSeeText($user->email)
+        ->assertSeeTextInOrder(['junk folder', 'Resend verification email', 'Log out'])
+        ->assertSee(route('verification.send'))
+        ->assertSee(route('logout'))
+        ->assertDontSeeText('We’ve sent you a new verification email.');
+});
+
+test('resending a verification email confirms delivery was requested for the signed-in account', function () {
+    Notification::fake();
+    $user = User::factory()->unverified()->create();
+
+    $this->actingAs($user)->from(route('verification.notice'))
+        ->post(route('verification.send'))
+        ->assertRedirect(route('verification.notice'));
+
+    Notification::assertSentTo($user, VerifyEmail::class);
+    Notification::assertCount(1);
+
+    $this->withCookie(config('session.cookie'), session()->getId())
+        ->get(route('verification.notice'))->assertOk()
+        ->assertSeeText($user->email)
+        ->assertSeeText('We’ve sent you a new verification email.')
+        ->assertDontSeeText('verification-link-sent');
+
+    expect($user->refresh()->hasVerifiedEmail())->toBeFalse();
 });
 
 test('unverified users are redirected to the email verification prompt', function () {
     $user = User::factory()->unverified()->create();
 
-    $response = $this->actingAs($user)->get(route('appearance.edit'));
+    $response = $this->actingAs($user)->get(route('dashboard'));
 
     $response->assertRedirect(route('verification.notice'));
 });

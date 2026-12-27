@@ -1,29 +1,25 @@
-<x-layouts::auth :title="__('Email verification')">
-    <div class="mt-4 flex flex-col gap-6">
-        <flux:text class="text-center">
-            {{ __('Please verify your email address by clicking on the link we just emailed to you.') }}
-        </flux:text>
+<x-account-access :title="__('Verify your email | We Build It')" heading-id="verify-email-heading"
+    :action="route('verification.send')" :submit-label="__('Resend verification email')"
+    submit-test="resend-verification-email-button"
+    :status="session('status') === \Laravel\Fortify\Fortify::VERIFICATION_LINK_SENT ? __('We’ve sent you a new verification email.') : ''">
+    <x-slot:heading>{{ __('Check your') }} <span class="text-royal">{{ __('email.') }}</span></x-slot:heading>
 
-        @if (session('status') == 'verification-link-sent')
-            <flux:text class="text-center font-medium !dark:text-green-400 !text-green-600">
-                {{ __('A new verification link has been sent to the email address you provided during registration.') }}
-            </flux:text>
-        @endif
+    <x-slot:description>
+        {{ __('To verify your account, open the link we sent to') }}
+        <strong class="font-semibold">{{ auth()->user()->email }}</strong>.
+    </x-slot:description>
 
-        <div class="flex flex-col items-center justify-between space-y-3">
-            <form method="POST" action="{{ route('verification.send') }}">
-                @csrf
-                <flux:button type="submit" variant="primary" class="w-full">
-                    {{ __('Resend verification email') }}
-                </flux:button>
-            </form>
+    <p class="text-base leading-relaxed text-pretty text-slate-700">
+        {{ __('If you can’t find the email, check your junk folder.') }}
+    </p>
 
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <flux:button variant="ghost" type="submit" class="text-sm cursor-pointer" data-test="logout-button">
-                    {{ __('Log out') }}
-                </flux:button>
-            </form>
-        </div>
-    </div>
-</x-layouts::auth>
+    <x-slot:footer>
+        <form method="POST" action="{{ route('logout') }}" class="mt-5 text-center">
+            @csrf
+            <flux:button variant="ghost" type="submit" data-test="logout-button"
+                class="min-h-11 cursor-pointer text-lg! font-semibold! text-royal! underline underline-offset-4 hover:bg-blue-50!">
+                {{ __('Log out') }}
+            </flux:button>
+        </form>
+    </x-slot:footer>
+</x-account-access>

@@ -1,31 +1,18 @@
-<x-layouts::auth :title="__('Forgot password')">
-    <div class="flex flex-col gap-6">
-        <x-auth-header :title="__('Forgot password')" :description="__('Enter your email to receive a password reset link')" />
+<x-account-access :title="__('Forgot your password? | We Build It')" heading-id="forgot-password-heading"
+    :description="__('Enter your account email address and we’ll send you a link to reset your password.')"
+    :action="route('password.email')" :submit-label="__('Send reset link')"
+    submit-test="email-password-reset-link-button">
+    <x-slot:heading>{{ __('Forgot your') }} <span class="text-royal">{{ __('password?') }}</span></x-slot:heading>
 
-        <!-- Session Status -->
-        <x-auth-session-status class="text-center" :status="session('status')" />
+    <flux:field>
+        <flux:label class="font-display text-lg! font-extrabold! text-slate-950">{{ __('Email address') }}</flux:label>
+        <flux:input name="email" type="email" :value="old('email')" autocomplete="email" icon="envelope" required :autofocus="$errors->has('email')" />
+        <flux:error name="email" />
+    </flux:field>
 
-        <form method="POST" action="{{ route('password.email') }}" class="flex flex-col gap-6">
-            @csrf
-
-            <!-- Email Address -->
-            <flux:input
-                name="email"
-                :label="__('Email address')"
-                type="email"
-                required
-                autofocus
-                placeholder="email@example.com"
-            />
-
-            <flux:button variant="primary" type="submit" class="w-full" data-test="email-password-reset-link-button">
-                {{ __('Email password reset link') }}
-            </flux:button>
-        </form>
-
-        <div class="space-x-1 rtl:space-x-reverse text-center text-sm text-zinc-400">
-            <span>{{ __('Or, return to') }}</span>
-            <flux:link :href="route('login')" wire:navigate>{{ __('log in') }}</flux:link>
-        </div>
-    </div>
-</x-layouts::auth>
+    <x-slot:footer>
+        <p class="mt-5 text-center text-lg">
+            <flux:link :href="route('login')" class="inline-flex min-h-11 items-center font-semibold text-royal!">{{ __('Back to log in') }}</flux:link>
+        </p>
+    </x-slot:footer>
+</x-account-access>

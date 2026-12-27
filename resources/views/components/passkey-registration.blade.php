@@ -40,19 +40,19 @@
             window.addEventListener('passkeys:ready', () => this.updateSupport(), { once: true });
         },
         async register() {
-            if (!this.name.trim()) return;
+            if (this.loading || !this.name.trim()) return;
 
             this.loading = true;
             this.error = null;
 
             try {
-                await window.Passkeys.register({ name: this.name });
-                this.name = '';
+                await window.Passkeys.register({ name: this.name.trim() });
+                this.name = this.getDefaultPasskeyName();
                 this.showForm = false;
                 await $wire.loadPasskeys();
             } catch (e) {
-                if (e.constructor?.name !== 'UserCancelledError') {
-                    this.error = e.message;
+                if (e.name !== 'UserCancelledError') {
+                    this.error = 'We could not add this passkey. Please try again or refresh the page.';
                 }
             } finally {
                 this.loading = false;
@@ -60,57 +60,38 @@
         },
         cancel() {
             this.showForm = false;
-            this.name = '';
+            this.name = this.getDefaultPasskeyName();
             this.error = null;
         },
     }"
 >
     <template x-if="!supported">
-        <flux:text>{{ __('Passkeys are not supported in this browser.') }}</flux:text>
+        <p>{{ __('This browser doesn’t support passkeys. You can still log in with your password.') }}</p>
     </template>
 
     <template x-if="supported && !showForm">
-        <div>
-            <flux:button
-                variant="primary"
-                icon="plus"
-                x-on:click="showForm = true"
-            >
-                {{ __('Add passkey') }}
-            </flux:button>
-        </div>
+        <flux:button variant="outline" icon="plus" x-on:click="showForm = true"
+            class="min-h-12 w-full cursor-pointer rounded-xl! border-royal! text-base! font-semibold! text-royal! hover:bg-blue-50! @min-[30rem]/page:w-auto">
+            {{ __('Add passkey') }}
+        </flux:button>
     </template>
 
     <template x-if="supported && showForm">
-        <div class="space-y-4 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/50 p-4">
-            <flux:input
-                label="{{ __('Passkey name') }}"
-                x-model="name"
-                placeholder="{{ __('e.g., MacBook Pro, iPhone') }}"
-                x-on:keydown.enter.prevent="register()"
-                x-ref="passkeyNameInput"
-                x-init="$nextTick(() => $refs.passkeyNameInput?.focus())"
-            />
-            <flux:text class="!mt-1">{{ __('Give this passkey a name to help you identify it later.') }}</flux:text>
-
-            <p x-show="error" x-text="error" x-cloak class="text-sm text-red-600 dark:text-red-400"></p>
-
-            <div class="flex gap-2">
-                <flux:button
-                    variant="primary"
-                    x-on:click="register()"
-                    x-bind:disabled="loading || !name.trim()"
-                >
-                    <span x-show="!loading">{{ __('Register passkey') }}</span>
-                    <span x-show="loading" x-cloak>{{ __('Registering...') }}</span>
+        <form class="grid max-w-xl gap-4" x-on:submit.prevent="register()">
+            <flux:input :label="__('Passkey name')" :description="__('Choose a name you’ll recognise, like My phone.')"
+                x-model="name" maxlength="255" required x-ref="passkeyNameInput" x-init="$nextTick(() => $refs.passkeyNameInput?.focus())" />
+            <p x-show="error" x-text="error" x-cloak role="alert" class="text-red-700"></p>
+            <div class="flex flex-wrap gap-3">
+                <flux:button variant="primary" type="submit" x-bind:disabled="loading || !name.trim()"
+                    class="min-h-12 cursor-pointer rounded-xl! bg-sunshine! font-display text-base! font-extrabold! text-slate-950! hover:bg-yellow-300!">
+                    <span x-show="!loading">{{ __('Save passkey') }}</span>
+                    <span x-show="loading" x-cloak>{{ __('Saving…') }}</span>
                 </flux:button>
-                <flux:button
-                    variant="ghost"
-                    x-on:click="cancel()"
-                >
+                <flux:button type="button" variant="ghost" x-on:click="cancel()" x-bind:disabled="loading"
+                    class="min-h-12 cursor-pointer text-base! font-semibold! text-royal! hover:bg-blue-50!">
                     {{ __('Cancel') }}
                 </flux:button>
             </div>
-        </div>
+        </form>
     </template>
 </div>

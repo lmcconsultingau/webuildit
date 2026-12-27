@@ -4,13 +4,21 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Http\Responses\PasswordResetLinkResponse;
+use App\Models\User;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
+use Laravel\Fortify\Contracts\FailedPasswordResetResponse as FailedPasswordResetResponseContract;
+use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Fortify;
+use Laravel\Fortify\Http\Responses\FailedPasswordResetResponse;
 use Livewire\Livewire;
 
 class FortifyServiceProvider extends ServiceProvider
@@ -20,7 +28,13 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        if (! $this->app->environment('local', 'testing')) {
+        $this->app->bind(SuccessfulPasswordResetLinkRequestResponse::class, PasswordResetLinkResponse::class);
+        $this->app->bind(FailedPasswordResetLinkRequestResponse::class, PasswordResetLinkResponse::class);
+        $this->app->bind(FailedPasswordResetResponseContract::class, fn (): FailedPasswordResetResponse => new FailedPasswordResetResponse(
+            'This link is invalid, has expired or doesn’t match the email address.',
+        ));
+
+        if (! config('app.site_live')) {
             Fortify::ignoreRoutes();
         }
     }
@@ -34,6 +48,23 @@ class FortifyServiceProvider extends ServiceProvider
         $this->configureViews();
         $this->configureRateLimiting();
         $this->configurePasswordConfirmation();
+        $this->configureLoginDestination();
+    }
+
+    private function configureLoginDestination(): void
+    {
+        Event::listen(function (Login $event): void {
+            $request = request();
+            $browserLogin = $request->routeIs('login.store', 'two-factor.login.store') && ! $request->wantsJson();
+
+            if (! $browserLogin && ! $request->routeIs('passkey.login')) {
+                return;
+            }
+
+            if (redirect()->getIntendedUrl() === null && $event->user instanceof User && $event->user->can('access administration')) {
+                redirect()->setIntendedUrl(route('administration'));
+            }
+        });
     }
 
     /**

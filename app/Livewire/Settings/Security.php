@@ -3,6 +3,7 @@
 namespace App\Livewire\Settings;
 
 use App\Concerns\PasswordValidationRules;
+use App\Notifications\AccountSecurityChanged;
 use Exception;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
@@ -19,7 +20,7 @@ use Livewire\Attributes\Title;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
 
-#[Title('Security settings')]
+#[Title('Security settings | We Build It')]
 class Security extends Component
 {
     use PasswordValidationRules;
@@ -108,13 +109,17 @@ class Security extends Component
             throw $e;
         }
 
-        Auth::user()->update([
-            'password' => $validated['password'],
-        ]);
-
         $this->reset('current_password', 'password', 'password_confirmation');
 
-        Flux::toast(variant: 'success', text: __('Password updated.'));
+        $user = Auth::user();
+        if (! $user->update(['password' => $validated['password']])) {
+            $this->addError('password', __('We couldn’t update your password. Please try again.'));
+
+            return;
+        }
+
+        $user->notify(new AccountSecurityChanged('password'));
+        session()->flash('security.saved', __('Your password has been updated.'));
     }
 
     /**
@@ -164,6 +169,7 @@ class Security extends Component
 
         $this->closeDeleteModal();
         $this->loadPasskeys();
+        Flux::toast(variant: 'success', text: __('Passkey removed.'));
     }
 
     /**
@@ -209,7 +215,7 @@ class Security extends Component
             $this->qrCodeSvg = $user?->twoFactorQrCodeSvg();
             $this->manualSetupKey = decrypt($user->two_factor_secret);
         } catch (Exception) {
-            $this->addError('setupData', 'Failed to fetch setup data.');
+            $this->addError('setupData', __('We couldn’t load the setup key. Please close this window and try again.'));
 
             $this->reset('qrCodeSvg', 'manualSetupKey');
         }
@@ -295,23 +301,23 @@ class Security extends Component
     {
         if ($this->twoFactorEnabled) {
             return [
-                'title' => __('Two-factor authentication enabled'),
-                'description' => __('Two-factor authentication is now enabled. Scan the QR code or enter the setup key in your authenticator app.'),
+                'title' => __('Two factor authentication is on'),
+                'description' => __('Scan the QR code or enter the setup key in your authenticator app.'),
                 'buttonText' => __('Close'),
             ];
         }
 
         if ($this->showVerificationStep) {
             return [
-                'title' => __('Verify authentication code'),
-                'description' => __('Enter the 6-digit code from your authenticator app.'),
-                'buttonText' => __('Continue'),
+                'title' => __('Enter your code'),
+                'description' => __('Enter the six digits from your authenticator app to finish setup.'),
+                'buttonText' => __('Confirm'),
             ];
         }
 
         return [
-            'title' => __('Enable two-factor authentication'),
-            'description' => __('To finish enabling two-factor authentication, scan the QR code or enter the setup key in your authenticator app.'),
+            'title' => __('Set up your authenticator'),
+            'description' => __('Open your authenticator app and add a new account. Scan the QR code or enter the setup key below, then select Continue.'),
             'buttonText' => __('Continue'),
         ];
     }

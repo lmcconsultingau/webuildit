@@ -27,17 +27,22 @@ test('users can authenticate using the login screen', function () {
     $this->assertAuthenticated();
 });
 
-test('users can not authenticate with invalid password', function () {
+test('a failed login shows the error and keeps the email address for another attempt', function () {
     $user = User::factory()->create();
 
-    $response = $this->post(route('login.store'), [
+    $response = $this->from(route('login'))->post(route('login.store'), [
         'email' => $user->email,
         'password' => 'wrong-password',
     ]);
 
-    $response->assertSessionHasErrorsIn('email');
-
+    $response->assertRedirect(route('login'))->assertSessionHasErrors(['email' => __('auth.failed')]);
     $this->assertGuest();
+
+    $this->withCookie(config('session.cookie'), session()->getId())
+        ->get(route('login'))->assertOk()
+        ->assertSeeText(__('auth.failed'))
+        ->assertSee($user->email)
+        ->assertDontSee('wrong-password');
 });
 
 test('users with two factor enabled are redirected to two factor challenge', function () {

@@ -1,54 +1,26 @@
-<x-layouts::auth :title="__('Reset password')">
-    <div class="flex flex-col gap-6">
-        <x-auth-header :title="__('Reset password')" :description="__('Please enter your new password below')" />
+<x-account-access :title="__('Reset your password | We Build It')" heading-id="reset-password-heading"
+    :description="__('Choose a new password for your account, then enter it again to confirm.')"
+    :action="route('password.update')" :submit-label="__('Reset password')"
+    submit-test="reset-password-button">
+    <x-slot:heading>{{ __('Reset your') }} <span class="text-royal">{{ __('password.') }}</span></x-slot:heading>
 
-        <!-- Session Status -->
-        <x-auth-session-status class="text-center" :status="session('status')" />
+    <input type="hidden" name="token" value="{{ request()->route('token') }}">
 
-        <form method="POST" action="{{ route('password.update') }}" class="flex flex-col gap-6">
-            @csrf
-            <!-- Token -->
-            <input type="hidden" name="token" value="{{ request()->route('token') }}">
+    @php
+        $email = old('email', request()->query('email'));
+    @endphp
 
-            <!-- Email Address -->
-            <flux:input
-                name="email"
-                value="{{ request('email') }}"
-                :label="__('Email')"
-                type="email"
-                required
-                autocomplete="email"
-            />
+    <flux:field>
+        <flux:label class="font-display text-lg! font-extrabold! text-slate-950">{{ __('Email address') }}</flux:label>
+        <flux:input name="email" type="email" :value="is_string($email) ? $email : ''" autocomplete="email" icon="envelope" required :autofocus="$errors->has('email')" />
+        <flux:error name="email" />
+    </flux:field>
 
-            <!-- Password -->
-            <flux:input
-                name="password"
-                :label="__('Password')"
-                type="password"
-                required
-                autocomplete="new-password"
-                :placeholder="__('Password')"
-                passwordrules="{{ \Illuminate\Validation\Rules\Password::defaults()->toPasswordRulesString() }}"
-                viewable
-            />
+    <x-new-password-fields :label="__('New password')" :confirmation-label="__('Confirm new password')" />
 
-            <!-- Confirm Password -->
-            <flux:input
-                name="password_confirmation"
-                :label="__('Confirm password')"
-                type="password"
-                required
-                autocomplete="new-password"
-                :placeholder="__('Confirm password')"
-                passwordrules="{{ \Illuminate\Validation\Rules\Password::defaults()->toPasswordRulesString() }}"
-                viewable
-            />
-
-            <div class="flex items-center justify-end">
-                <flux:button type="submit" variant="primary" class="w-full" data-test="reset-password-button">
-                    {{ __('Reset password') }}
-                </flux:button>
-            </div>
-        </form>
-    </div>
-</x-layouts::auth>
+    <x-slot:footer>
+        <p class="mt-5 text-center text-lg">
+            <flux:link :href="route('password.request')" class="inline-flex min-h-11 items-center font-semibold text-royal!">{{ __('Request a new reset link') }}</flux:link>
+        </p>
+    </x-slot:footer>
+</x-account-access>

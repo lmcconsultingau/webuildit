@@ -28,4 +28,43 @@ test('two factor challenge can be rendered', function () {
         'email' => $user->email,
         'password' => 'password',
     ])->assertRedirect(route('two-factor.login'));
+
+    $this->withCookie(config('session.cookie'), session()->getId())
+        ->get(route('two-factor.login'))->assertOk()
+        ->assertSee(route('two-factor.login.store'))
+        ->assertSeeText('Authenticator code')
+        ->assertSeeText('Use a recovery code');
+
+    $this->assertGuest();
+});
+
+test('an invalid code returns the customer to the challenge with the relevant error', function (string $field, string $value, string $message) {
+    $user = User::factory()->withTwoFactor()->create();
+
+    $this->withSession(['login.id' => $user->id])
+        ->post(route('two-factor.login.store'), [$field => $value])
+        ->assertRedirect(route('two-factor.login'))
+        ->assertSessionHasErrors($field);
+
+    $this->withCookie(config('session.cookie'), session()->getId())
+        ->get(route('two-factor.login'))->assertOk()
+        ->assertSeeText($message)
+        ->assertDontSee($value);
+
+    $this->assertGuest();
+})->with([
+    'authenticator' => ['code', '12345', 'The provided two factor authentication code was invalid.'],
+    'recovery' => ['recovery_code', 'invalid-recovery-code', 'The provided two factor recovery code was invalid.'],
+]);
+
+test('a recovery code signs the customer in and is replaced after use', function () {
+    $user = User::factory()->withTwoFactor()->create();
+    $code = $user->recoveryCodes()[0];
+
+    $this->withSession(['login.id' => $user->id, 'url.intended' => route('profile.edit')])
+        ->post(route('two-factor.login.store'), ['recovery_code' => $code])
+        ->assertRedirect(route('profile.edit'));
+
+    $this->assertAuthenticatedAs($user);
+    expect($user->refresh()->recoveryCodes())->not->toContain($code);
 });

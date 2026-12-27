@@ -1,59 +1,42 @@
-<x-layouts::auth :title="__('Log in')">
-    <div class="flex flex-col gap-6">
-        <x-auth-header :title="__('Log in to your account')" :description="__('Enter your email and password below to log in')" />
+<x-account-access :title="__('Log in | We Build It')" heading-id="login-heading"
+    :description="__('Log in to your We Build It account.')" :action="route('login.store')"
+    :submit-label="__('Log in')" submit-test="login-button">
+    <x-slot:heading>{{ __('Welcome') }} <span class="text-royal">{{ __('back.') }}</span></x-slot:heading>
 
-        <!-- Session Status -->
-        <x-auth-session-status class="text-center" :status="session('status')" />
+    <flux:field>
+        <flux:label class="font-display text-lg! font-extrabold! text-slate-950">{{ __('Email address') }}</flux:label>
+        <flux:input name="email" type="email" :value="old('email')" autocomplete="email" icon="envelope" required :autofocus="$errors->has('email')" />
+        <flux:error name="email" />
+    </flux:field>
 
-        <x-passkey-verify />
+    <flux:field>
+        <flux:label class="font-display text-lg! font-extrabold! text-slate-950">{{ __('Password') }}</flux:label>
+        <flux:input name="password" type="password" autocomplete="current-password" icon="lock-closed" required viewable
+            :autofocus="! $errors->has('email') && $errors->has('password')" />
+        <flux:error name="password" />
+    </flux:field>
 
-        <form method="POST" action="{{ route('login.store') }}" class="flex flex-col gap-6">
-            @csrf
+    <div class="-my-2 flex flex-wrap items-center justify-between gap-x-4">
+        <flux:field variant="inline" class="items-center">
+            <flux:checkbox name="remember" :checked="old('remember')" class="mt-0! cursor-pointer [&:not([data-checked])_[data-flux-checkbox-indicator]]:border-slate-500!" />
+            <flux:label class="inline-flex min-h-11 cursor-pointer items-center text-base! text-slate-950">{{ __('Remember me') }}</flux:label>
+        </flux:field>
 
-            <!-- Email Address -->
-            <flux:input
-                name="email"
-                :label="__('Email address')"
-                :value="old('email')"
-                type="email"
-                required
-                autofocus
-                autocomplete="email"
-                placeholder="email@example.com"
-            />
-
-            <!-- Password -->
-            <div class="relative">
-                <flux:input
-                    name="password"
-                    :label="__('Password')"
-                    type="password"
-                    required
-                    autocomplete="current-password"
-                    :placeholder="__('Password')"
-                    viewable
-                />
-
-                @if (Route::has('password.request'))
-                    <flux:link class="absolute top-0 text-sm end-0" :href="route('password.request')" wire:navigate>
-                        {{ __('Forgot your password?') }}
-                    </flux:link>
-                @endif
-            </div>
-
-            <!-- Remember Me -->
-            <flux:checkbox name="remember" :label="__('Remember me')" :checked="old('remember')" />
-
-            <div class="flex items-center justify-end">
-                <flux:button variant="primary" type="submit" class="w-full" data-test="login-button">
-                    {{ __('Log in') }}
-                </flux:button>
-            </div>
-        </form>
-
-        <div class="space-x-1 text-sm text-center rtl:space-x-reverse text-zinc-600 dark:text-zinc-400">
-            <span>{{ __('Don\'t have an account?') }}</span>
-            <flux:link :href="route('register')" wire:navigate>{{ __('Sign up') }}</flux:link>
-        </div>
+        @if (Route::has('password.request'))
+            <flux:link :href="route('password.request')" class="inline-flex min-h-11 items-center text-base! font-semibold text-royal!">
+                {{ __('Forgot your password?') }}
+            </flux:link>
+        @endif
     </div>
-</x-layouts::auth>
+
+    <x-slot:footer>
+        <x-passkey-verify :label="__('Log in with a passkey')" :loading-label="__('Logging in…')" />
+
+        @if (Route::has('register'))
+            <p class="mt-5 text-center text-lg">
+                {{ __('New to We Build It?') }}
+                <flux:link :href="route('register')" class="inline-flex min-h-11 items-center font-semibold text-royal!">{{ __('Create an account') }}</flux:link>
+            </p>
+        @endif
+    </x-slot:footer>
+</x-account-access>
