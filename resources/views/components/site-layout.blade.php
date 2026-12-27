@@ -37,6 +37,8 @@
         @livewireStyles
     </head>
     <body id="top" @class(['@container/page bg-white text-slate-950 antialiased', 'flex min-h-svh flex-col' => $centered || request()->routeIs('dashboard')])>
+        <x-skip-to-content />
+
         @php
             $home = request()->routeIs('home') ? '' : route('home');
             $currentUrl = url()->current();
@@ -83,7 +85,7 @@
             </div>
         </flux:header>
 
-        <main @class(['wrap-anywhere grow', 'content-center' => $centered])>
+        <main id="main-content" tabindex="-1" @class(['wrap-anywhere grow', 'content-center' => $centered])>
             {{ $slot }}
 
             @if (request()->routeIs('home', 'pricing'))

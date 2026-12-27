@@ -15,6 +15,8 @@
         @livewireStyles
     </head>
     <body class="min-h-svh bg-slate-50 text-slate-950 antialiased">
+        <x-skip-to-content />
+
         <flux:sidebar sticky collapsible="mobile" class="bg-royal text-white [&_[data-flux-sidebar-item]]:min-h-12 [&_[data-content]]:text-base! [&_[data-content]]:font-semibold! [&_svg]:size-5!">
             <flux:sidebar.header>
                 <a href="{{ route('administration') }}" class="px-2 py-3">
@@ -64,7 +66,7 @@
         </flux:header>
 
         <flux:main class="@container/page min-w-0 px-[5%]! py-6! lg:p-10!">
-            <main @class(['mx-auto wrap-anywhere', request()->routeIs('administration.calendar') ? 'max-w-screen-2xl' : 'max-w-5xl'])>
+            <main id="main-content" tabindex="-1" @class(['mx-auto wrap-anywhere', request()->routeIs('administration.calendar') ? 'max-w-screen-2xl' : 'max-w-5xl'])>
                 {{ $slot }}
             </main>
         </flux:main>
