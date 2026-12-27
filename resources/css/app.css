@@ -68,3 +68,23 @@ select:focus[data-flux-control] {
 /* \[:where(&)\]:size-4 {
     @apply size-4;
 } */
+
+@media print {
+    body:has(#print-quote, #print-receipt) {
+        display: block !important;
+        background: white;
+    }
+
+    body:has(#print-quote, #print-receipt) > :not([data-flux-main], main),
+    :has(> :is(#print-quote, #print-receipt)) > :not(#print-quote, #print-receipt) {
+        display: none !important;
+    }
+
+    body:has(#print-quote, #print-receipt) > [data-flux-main] {
+        padding: 0 !important;
+    }
+
+    body:has(#booking-result, #quote-result) > :is(header, footer) {
+        display: none !important;
+    }
+}
