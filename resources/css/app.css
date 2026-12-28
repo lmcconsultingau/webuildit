@@ -59,6 +59,23 @@
     @apply mb-0! leading-tight!;
 }
 
+[data-flux-error] {
+    @apply text-red-700;
+}
+
+:is(input, textarea, select)[data-flux-control]:enabled:not([readonly], [data-invalid], [aria-invalid="true"]) {
+    @apply border-slate-500;
+}
+
+[data-flux-checkbox]:not([data-checked], [data-indeterminate], [disabled]) > [data-flux-checkbox-indicator],
+[data-flux-radio]:not([data-checked], [disabled]) > [data-flux-radio-indicator] {
+    @apply border-slate-500;
+}
+
+[data-flux-switch]:not([data-checked], [disabled]) {
+    @apply bg-slate-500;
+}
+
 input:focus[data-flux-control],
 textarea:focus[data-flux-control],
 select:focus[data-flux-control] {

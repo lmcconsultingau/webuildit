@@ -6,6 +6,7 @@ use App\Livewire\Booking;
 use App\Models\BookingRequest;
 use App\Models\BookingStage;
 use Carbon\CarbonImmutable;
+use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
@@ -430,8 +431,11 @@ test('only the drive missing an estimate uses the one hour fallback', function (
 test('a visitor can change the duration in half hours without booking outside the allowed range', function () {
     $visit = scheduleVisit()
         ->call('adjustDuration', -30)
-        ->assertSeeText('$60 plus travel')
-        ->call('adjustDuration', 30)
+        ->assertSeeText('$60 plus travel');
+    $minimum = HTMLDocument::createFromString($visit->html(), LIBXML_NOERROR);
+    expect($minimum->querySelector('button[aria-disabled="true"]:not([disabled])')->getAttribute('aria-label'))->toBe('Remove 30 minutes');
+
+    $visit->call('adjustDuration', 30)
         ->assertSeeText('1 hour 30 minutes')
         ->assertSeeText('$85 plus travel')
         ->call('adjustDuration', 15)
@@ -450,6 +454,8 @@ test('a visitor can change the duration in half hours without booking outside th
         ->assertSeeText('$210 plus travel')
         ->assertSee('value="14:00"', false)
         ->assertDontSee('value="14:30"', false);
+    $maximum = HTMLDocument::createFromString($visit->html(), LIBXML_NOERROR);
+    expect($maximum->querySelector('button[aria-disabled="true"]:not([disabled])')->getAttribute('aria-label'))->toBe('Add 30 minutes');
 });
 
 test('a start time is required and changing days clears the previous choice', function () {
@@ -544,6 +550,19 @@ test('the last step follows the deposit requirement when the customer changes th
         ->assertSeeText('Review and pay')
         ->call('continueToDetails')
         ->assertSeeText('Review and pay');
+});
+
+test('the focusable duration group describes the help message or the selected time after switching', function () {
+    $visit = scheduleVisit()->call('adjustDuration', 30);
+
+    foreach ([true, false] as $needsHelp) {
+        $visit->set('needsHelp', $needsHelp);
+
+        $page = HTMLDocument::createFromString($visit->html(), LIBXML_NOERROR);
+        $group = $page->querySelector('[role="group"][aria-labelledby="duration-heading"][tabindex="-1"]');
+        $description = $page->getElementById($group->getAttribute('aria-describedby'));
+        expect($description->textContent)->toContain($needsHelp ? 'There’s no deposit to pay now.' : '1 hour 30 minutes');
+    }
 });
 
 test('a job needing review can continue without choosing a time or paying a deposit', function () {

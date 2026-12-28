@@ -36,18 +36,21 @@
             <flux:field>
                 <flux:label>{{ $change ? __('Booking reference') : __('Booking or quote reference (optional)') }}</flux:label>
                 @unless ($change)
-                    <flux:description class="text-base! text-slate-700!">{{ __('For an existing booking or quote, enter the reference from your email.') }}</flux:description>
+                    <flux:description id="reference-hint" class="text-base! text-slate-700!">{{ __('For an existing booking or quote, enter the reference from your email.') }}</flux:description>
                 @endunless
-                <flux:input wire:model.live.debounce.400ms="relatedReference" :readonly="(bool) $change" maxlength="100" autocomplete="off" spellcheck="false" />
-                <flux:error name="relatedReference" />
+                <flux:input wire:model.live.debounce.400ms="relatedReference" :aria-describedby="$change ? 'reference-error' : 'reference-hint reference-error'"
+                    :readonly="(bool) $change" maxlength="100" autocomplete="off" spellcheck="false" />
+                <flux:error name="relatedReference" id="reference-error" />
             </flux:field>
 
             <section aria-labelledby="enquiry-heading" class="grid gap-6 border-t border-slate-300 pt-6 @3xl/page:gap-7">
                 <flux:heading level="2" id="enquiry-heading" class="font-display text-3xl! leading-tight font-extrabold! tracking-tight text-slate-950 @3xl/page:text-4xl! @5xl/page:text-5xl!">
                     {{ __('Your enquiry') }}
                 </flux:heading>
-                <flux:input wire:model.live.debounce.400ms="subject" :readonly="(bool) $change" :label="__('Subject')" maxlength="150" required />
-                <flux:textarea wire:model.live.debounce.400ms="message" :label="$change === 'reschedule' ? __('Which dates and times would suit you?') : __('Message')" rows="5" maxlength="5000" required />
+                <flux:input wire:model.live.debounce.400ms="subject" error:id="subject-error" aria-describedby="subject-error"
+                    :readonly="(bool) $change" :label="__('Subject')" maxlength="150" required />
+                <flux:textarea wire:model.live.debounce.400ms="message" error:id="message-error" aria-describedby="message-error"
+                    :label="$change === 'reschedule' ? __('Which dates and times would suit you?') : __('Message')" rows="5" maxlength="5000" required />
             </section>
 
             @include('livewire.job-fields', ['attachmentsOnly' => true])

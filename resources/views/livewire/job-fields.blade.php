@@ -23,26 +23,34 @@
         </flux:checkbox.group>
     </section>
 
-    <flux:textarea wire:model.live.debounce.400ms="description" :label="($assisted ?? false) ? __('Job description') : __('Tell us about the job')" rows="3" required
+    <flux:textarea wire:model.live.debounce.400ms="description" error:id="job-description-error" aria-describedby="job-description-error"
+        :label="($assisted ?? false) ? __('Job description') : __('Tell us about the job')" rows="3" required
         :placeholder="($assisted ?? false) ? __('For example, assemble a queen bed and two bedside tables.') : __('For example, I need a queen bed and two bedside tables assembled.')" />
 @endunless
 
-<div class="grid gap-2">
+<div class="grid gap-2" x-data="{
+    async focusLinkAfter(action, position) {
+        const group = this.$root
+        await action
+        await this.$nextTick()
+        Array.from(group.querySelectorAll('input[type=url]')).at(position)?.focus()
+    },
+}">
     <flux:label for="product-link-0">{{ __('Product links') }} <span class="font-sans font-medium">{{ __('(optional)') }}</span></flux:label>
     @foreach ($productLinks as $index => $link)
         <div wire:key="product-link-{{ $index }}" class="grid gap-2">
             <div class="flex flex-wrap items-center gap-3">
                 <flux:input id="product-link-{{ $index }}" wire:model.live.debounce.400ms="productLinks.{{ $index }}" type="url" icon="link"
-                    :aria-label="__('Product link :number', ['number' => $loop->iteration])" :placeholder="__('Paste a product link')" class="min-w-0 flex-1" />
+                    aria-describedby="product-link-{{ $index }}-error" :aria-label="__('Product link :number', ['number' => $loop->iteration])" :placeholder="__('Paste a product link')" class="min-w-0 flex-1" />
                 @if ($loop->first)
-                    <flux:button wire:click="addLink" icon="plus" class="min-h-12 w-full cursor-pointer rounded-xl! border-2! border-royal! font-display text-base! font-extrabold! text-royal! hover:bg-blue-50! @min-[34rem]/page:w-auto">
+                    <flux:button type="button" x-on:click="focusLinkAfter($wire.addLink(), -1)" icon="plus" class="min-h-12 w-full cursor-pointer rounded-xl! border-2! border-royal! font-display text-base! font-extrabold! text-royal! hover:bg-blue-50! @min-[34rem]/page:w-auto">
                         {{ __('Add another link') }}
                     </flux:button>
                 @else
-                    <flux:button wire:click="removeLink({{ $index }})" variant="subtle" icon="x-mark" class="size-12! cursor-pointer" :aria-label="__('Remove product link :number', ['number' => $loop->iteration])" />
+                    <flux:button type="button" x-on:click="focusLinkAfter($wire.removeLink({{ $index }}), {{ $loop->index - 1 }})" variant="subtle" icon="x-mark" class="size-12! cursor-pointer" :aria-label="__('Remove product link :number', ['number' => $loop->iteration])" />
                 @endif
             </div>
-            <flux:error name="productLinks.{{ $index }}" />
+            <flux:error name="productLinks.{{ $index }}" id="product-link-{{ $index }}-error" />
         </div>
     @endforeach
 </div>
@@ -54,6 +62,14 @@
         if (this.oversizedPhotos.length) {
             files.splice(0, files.length, ...files.filter(file => file.size <= limit))
         }
+    },
+    async removePhoto(index) {
+        const group = this.$root
+        await this.$wire.removePhoto(index)
+        await this.$nextTick()
+        const previous = group.querySelectorAll('[data-flux-file-item-remove]')[index - 1]
+        const target = previous ?? group.querySelector('[data-flux-file-upload-dropzone]')
+        target?.focus()
     },
 }">
     <flux:label>{{ __('Photos') }} <span class="font-sans font-medium">{{ __('(optional)') }}</span></flux:label>
@@ -76,7 +92,7 @@
     @foreach ($photos as $index => $photo)
         <flux:file-item wire:key="photo-{{ $photo->getFilename() }}" icon="photo" :heading="$photo->getClientOriginalName()" :size="$photo->getSize()" :invalid="$errors->has('photos.'.$index)">
             <x-slot:actions>
-                <flux:file-item.remove wire:click="removePhoto({{ $index }})" :aria-label="__('Remove :photo', ['photo' => $photo->getClientOriginalName()])"
+                <flux:file-item.remove x-on:click="removePhoto({{ $index }})" :aria-label="__('Remove :photo', ['photo' => $photo->getClientOriginalName()])"
                     :aria-describedby="$errors->has('photos.'.$index) || ($loop->last && $errors->has('photos')) ? 'photos-error' : null" />
             </x-slot:actions>
         </flux:file-item>

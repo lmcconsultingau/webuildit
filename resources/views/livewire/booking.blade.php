@@ -9,7 +9,9 @@
         <div class="mx-auto grid w-[90%] max-w-5xl gap-6 py-7 @3xl/page:py-10">
             <flux:heading level="2" class="font-display text-3xl! font-extrabold!">{{ __('Need a new link?') }}</flux:heading>
             @if ($linkSent)
-                <p role="status">{{ __('If this booking is available, we’ve sent a new link to the email address on the booking. Check your junk folder too.') }}</p>
+                <p wire:key="booking-link-sent" role="status" tabindex="-1" x-init="$nextTick(() => $el.focus())">
+                    {{ __('If this booking is available, we’ve sent a new link to the email address on the booking. Check your junk folder too.') }}
+                </p>
             @else
                 <p>{{ __('Open the private link in your email to manage your booking. Requesting a new link won’t extend a payment deadline.') }}</p>
                 <flux:button wire:click="resendBookingLink" variant="primary" class="min-h-12 cursor-pointer justify-self-start rounded-xl! bg-sunshine! font-display text-base! font-extrabold! text-slate-950! hover:bg-yellow-300!">
@@ -98,7 +100,8 @@
                 <flux:heading level="2" tabindex="-1" class="font-display text-3xl! font-extrabold!">{{ __('Your quoted job') }}</flux:heading>
                 <p class="whitespace-pre-line wrap-anywhere">{{ $description }}</p>
                 <p>{{ $address }}</p>
-                <flux:textarea wire:model="accessNotes" :label="__('Parking and access (optional)')" rows="3" maxlength="5000" />
+                <flux:textarea wire:model="accessNotes" error:id="access-notes-error" aria-describedby="access-notes-error"
+                    :label="__('Parking and access (optional)')" rows="3" maxlength="5000" />
             @else
                 @include('livewire.job-fields')
 
@@ -136,9 +139,14 @@
         </x-request-form>
 
         @env(['local', 'testing'])
-            <flux:modal name="booking-preview" class="min-w-0! max-w-[min(24rem,90%)]">
-                <flux:heading size="lg" class="pe-7">{{ __('Booking preview') }}</flux:heading>
-                <flux:text class="mt-3">
+            <flux:modal name="booking-preview" class="min-w-0! max-w-[min(24rem,90%)]"
+                x-init="
+                    const dialog = $el.querySelector('dialog')
+                    dialog.setAttribute('aria-labelledby', 'booking-preview-heading')
+                    dialog.setAttribute('aria-describedby', 'booking-preview-description')
+                ">
+                <flux:heading id="booking-preview-heading" level="2" size="lg" tabindex="-1" autofocus class="pe-7">{{ __('Booking preview') }}</flux:heading>
+                <flux:text id="booking-preview-description" class="mt-3">
                     {{ __('This is a preview of the Stripe checkout option. No payment has been taken or booking made.') }}
                 </flux:text>
                 @env('local')

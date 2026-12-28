@@ -12,11 +12,15 @@
     </div>
 
     <div class="grid gap-6 @min-[32rem]/page:grid-cols-2">
-        <flux:input wire:model.live.debounce.400ms="details.firstName" :label="__('First name')" :autocomplete="($assisted ?? false) ? 'off' : 'given-name'" required />
-        <flux:input wire:model.live.debounce.400ms="details.lastName" :label="__('Last name')" :autocomplete="($assisted ?? false) ? 'off' : 'family-name'" required />
+        <flux:input wire:model.live.debounce.400ms="details.firstName" error:id="first-name-error" aria-describedby="first-name-error"
+            :label="__('First name')" :autocomplete="($assisted ?? false) ? 'off' : 'given-name'" required />
+        <flux:input wire:model.live.debounce.400ms="details.lastName" error:id="last-name-error" aria-describedby="last-name-error"
+            :label="__('Last name')" :autocomplete="($assisted ?? false) ? 'off' : 'family-name'" required />
     </div>
 
-    <flux:input wire:model.live.debounce.400ms="details.email" :label="$details::EMAIL_REQUIRED ? __('Email address') : __('Email address (optional)')" type="email" :readonly="$lockEmail ?? false" icon="envelope" :autocomplete="($assisted ?? false) ? 'off' : 'email'" :required="$details::EMAIL_REQUIRED" />
+    <flux:input wire:model.live.debounce.400ms="details.email" error:id="email-error" aria-describedby="email-error"
+        :label="$details::EMAIL_REQUIRED ? __('Email address') : __('Email address (optional)')" type="email" :readonly="$lockEmail ?? false" icon="envelope" :autocomplete="($assisted ?? false) ? 'off' : 'email'" :required="$details::EMAIL_REQUIRED" />
 
-    <flux:input wire:model.live.debounce.400ms="details.mobile" :label="$details::MOBILE_REQUIRED ? __('Mobile number') : __('Mobile number (optional)')" type="tel" icon="phone" :autocomplete="($assisted ?? false) ? 'off' : 'tel'" :required="$details::MOBILE_REQUIRED" />
+    <flux:input wire:model.live.debounce.400ms="details.mobile" error:id="mobile-error" aria-describedby="mobile-error"
+        :label="$details::MOBILE_REQUIRED ? __('Mobile number') : __('Mobile number (optional)')" type="tel" icon="phone" :autocomplete="($assisted ?? false) ? 'off' : 'tel'" :required="$details::MOBILE_REQUIRED" />
 </section>

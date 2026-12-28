@@ -15,11 +15,12 @@
             </div>
         @endenv
     @endif
-    <div>
-        <flux:field wire:key="visit-address-{{ $manualAddress ? 'manual' : 'single' }}">
+    <div x-data>
+        <flux:field x-ref="streetAddress" wire:key="visit-address-{{ $manualAddress ? 'manual' : 'single' }}">
             <flux:label id="visit-address-label">{{ __('Street address') }}</flux:label>
             @if (! $manualAddress && $this->offersSuggestions())
-                <flux:autocomplete wire:model.live.debounce.400ms="address" aria-labelledby="visit-address-label" :filter="false" icon="map-pin" autocomplete="off" required :placeholder="($assisted ?? false) ? __('Start typing the job address') : __('Start typing your address')">
+                <flux:autocomplete wire:model.live.debounce.400ms="address" aria-labelledby="visit-address-label" aria-describedby="visit-address-error"
+                    :filter="false" icon="map-pin" autocomplete="off" required :placeholder="($assisted ?? false) ? __('Start typing the job address') : __('Start typing your address')">
                     @foreach ($this->suggestions as $suggestion)
                         <flux:autocomplete.item wire:key="address-{{ $loop->index }}" class="min-h-11 cursor-pointer text-base!">{{ $suggestion }}</flux:autocomplete.item>
                     @endforeach
@@ -28,26 +29,34 @@
                     @endif
                 </flux:autocomplete>
             @else
-                <flux:input wire:model.live.debounce.400ms="address" aria-labelledby="visit-address-label" icon="map-pin" :autocomplete="($assisted ?? false) ? 'off' : 'street-address'" required
+                <flux:input wire:model.live.debounce.400ms="address" aria-labelledby="visit-address-label" aria-describedby="visit-address-error"
+                    icon="map-pin" :autocomplete="($assisted ?? false) ? 'off' : 'street-address'" required
                     :placeholder="$manualAddress ? __('Unit, street number and street name') : __('Street, suburb and postcode')" />
             @endif
-            <flux:error name="address" />
+            <flux:error name="address" id="visit-address-error" />
         </flux:field>
         @if ($manualAddress)
             <div class="mt-4 grid gap-4 @min-[28rem]/page:grid-cols-[2fr_1fr]">
-                <flux:input wire:model.live.debounce.400ms="suburb" :label="__('Suburb')" :autocomplete="($assisted ?? false) ? 'off' : 'address-level2'" required />
-                <flux:input wire:model.live.debounce.400ms="postcode" :label="__('Postcode')" :autocomplete="($assisted ?? false) ? 'off' : 'postal-code'" inputmode="numeric" maxlength="4" required />
+                <flux:input wire:model.live.debounce.400ms="suburb" error:id="suburb-error" aria-describedby="suburb-error"
+                    :label="__('Suburb')" :autocomplete="($assisted ?? false) ? 'off' : 'address-level2'" required />
+                <flux:input wire:model.live.debounce.400ms="postcode" error:id="postcode-error" aria-describedby="postcode-error"
+                    :label="__('Postcode')" :autocomplete="($assisted ?? false) ? 'off' : 'postal-code'" inputmode="numeric" maxlength="4" required />
             </div>
         @endif
-        <flux:link as="button" type="button" wire:click="$toggle('manualAddress')" class="min-h-11 cursor-pointer font-semibold text-royal!">
+        <flux:link
+            as="button"
+            type="button"
+            x-on:click="await $wire.$toggle('manualAddress'); $nextTick(() => $refs.streetAddress.querySelector('input:not([type=hidden])')?.focus())"
+            class="min-h-11 cursor-pointer font-semibold text-royal!"
+        >
             {{ $manualAddress ? __('Use a single address field') : __('Enter address manually') }}
         </flux:link>
     </div>
     @if ($forVisit)
         <flux:field>
             <flux:label>{{ __('Parking and access') }} <span class="font-sans font-medium">{{ __('(optional)') }}</span></flux:label>
-            <flux:textarea wire:model.live.debounce.400ms="accessNotes" rows="2" :placeholder="__('Let us know about parking, stairs or gates.')" />
-            <flux:error name="accessNotes" />
+            <flux:textarea wire:model.live.debounce.400ms="accessNotes" aria-describedby="access-notes-error" rows="2" :placeholder="__('Let us know about parking, stairs or gates.')" />
+            <flux:error name="accessNotes" id="access-notes-error" />
         </flux:field>
     @endif
 </section>

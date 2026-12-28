@@ -178,7 +178,7 @@
         <flux:input x-ref="accountName" :label="__('Name on bank account')"
             :value="trim($result->details['firstName'].' '.$result->details['lastName'])"
             x-bind:disabled="!payTo || state !== 'ready'" autocomplete="billing name" required pattern=".*\S.*"
-            class:input="min-h-12 rounded-xl! border-slate-400! text-base! text-slate-950!" />
+            class:input="min-h-12 rounded-xl! text-base! text-slate-950!" />
     </div>
     <p x-ref="error" x-cloak x-show="message" x-text="message" role="alert" tabindex="-1" class="font-semibold text-red-700"></p>
     <p role="status" x-cloak x-show="state === 'checking'">{{ __('We’re checking your payment. Please don’t pay again.') }}</p>

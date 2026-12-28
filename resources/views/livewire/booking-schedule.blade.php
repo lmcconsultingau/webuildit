@@ -8,20 +8,26 @@
     @else
         <p class="mt-2 text-lg @3xl/page:text-xl">{{ __('The first hour is $60. Each extra 30 minutes is $25.') }}</p>
 
-        @if ($needsHelp)
-            <div class="mt-5">
-                @include('livewire.booking-summary')
-            </div>
-        @else
-            <div role="group" aria-labelledby="duration-heading" class="mt-6 flex max-w-2xl items-center justify-between gap-2 rounded-xl border border-slate-400 p-2 @3xl/page:p-4">
-                <flux:button type="button" icon="minus" variant="primary" wire:click="adjustDuration(-30)" :disabled="$minutes <= 60"
-                    :aria-label="__('Remove 30 minutes')" class="size-11! shrink-0 [&_svg]:size-7! cursor-pointer rounded-xl! bg-royal! hover:bg-blue-800! disabled:cursor-not-allowed! @3xl/page:size-14!" />
-                <output class="text-center font-display text-xl font-extrabold tracking-tight @min-[30rem]/page:text-3xl @3xl/page:text-4xl">{{ $this->durationLabel }}</output>
-                <flux:button type="button" icon="plus" variant="primary" wire:click="adjustDuration(30)" :disabled="$minutes >= 240"
-                    :aria-label="__('Add 30 minutes')" class="size-11! shrink-0 [&_svg]:size-7! cursor-pointer rounded-xl! bg-royal! hover:bg-blue-800! disabled:cursor-not-allowed! @3xl/page:size-14!" />
-            </div>
-        @endif
-        <flux:link as="button" type="button" wire:click="$toggle('needsHelp')" class="mt-1 min-h-11 cursor-pointer text-left font-semibold text-royal! @3xl/page:text-lg!">
+        <div x-ref="durationOptions" role="group" tabindex="-1" aria-labelledby="duration-heading" aria-describedby="duration-choice"
+            @class([
+                'mt-5' => $needsHelp,
+                'mt-6 flex max-w-2xl items-center justify-between gap-2 rounded-xl border border-slate-400 p-2 @3xl/page:p-4' => ! $needsHelp,
+            ])
+            x-on:click.capture="if ($event.target.closest('[aria-disabled=true]')) $event.stopPropagation()">
+            @if ($needsHelp)
+                <div id="duration-choice">
+                    @include('livewire.booking-summary')
+                </div>
+            @else
+                <flux:button type="button" icon="minus" variant="primary" wire:click="adjustDuration(-30)" :aria-disabled="$minutes <= 60 ? 'true' : 'false'"
+                    :aria-label="__('Remove 30 minutes')" class="size-11! shrink-0 [&_svg]:size-7! cursor-pointer rounded-xl! bg-royal! aria-[disabled=false]:hover:bg-blue-800! aria-disabled:cursor-not-allowed! aria-disabled:opacity-50 @3xl/page:size-14!" />
+                <output id="duration-choice" class="text-center font-display text-xl font-extrabold tracking-tight @min-[30rem]/page:text-3xl @3xl/page:text-4xl">{{ $this->durationLabel }}</output>
+                <flux:button type="button" icon="plus" variant="primary" wire:click="adjustDuration(30)" :aria-disabled="$minutes >= 240 ? 'true' : 'false'"
+                    :aria-label="__('Add 30 minutes')" class="size-11! shrink-0 [&_svg]:size-7! cursor-pointer rounded-xl! bg-royal! aria-[disabled=false]:hover:bg-blue-800! aria-disabled:cursor-not-allowed! aria-disabled:opacity-50 @3xl/page:size-14!" />
+            @endif
+        </div>
+        <flux:link as="button" type="button" x-on:click="await $wire.$toggle('needsHelp'); $nextTick(() => $refs.durationOptions.focus())"
+            class="mt-1 min-h-11 cursor-pointer text-left font-semibold text-royal! @3xl/page:text-lg!">
             {{ $needsHelp ? __('Choose a duration instead') : __('Not sure or need more than 4 hours?') }}
         </flux:link>
     @endif

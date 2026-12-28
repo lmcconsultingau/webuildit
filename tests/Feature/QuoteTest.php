@@ -77,6 +77,31 @@ test('an incomplete request shows all required fields before using any external 
     expect(QuoteRequest::count())->toBe(0);
 });
 
+test('invalid quote fields point to their own error messages for screen readers', function () {
+    $quote = Livewire::test(Quote::class)
+        ->set('manualAddress', true)
+        ->call('addLink')
+        ->set('productLinks.1', 'invalid')
+        ->call('submit');
+
+    $document = HTMLDocument::createFromString($quote->html(), LIBXML_NOERROR);
+    foreach ([
+        'description' => 'Tell us what you need assembled or set up.',
+        'productLinks.1' => 'Enter a complete product link starting with https:// or http://.',
+        'address' => 'Enter the address for the job.',
+        'suburb' => 'Enter your suburb.',
+        'postcode' => 'Enter your postcode.',
+        'details.firstName' => 'Enter your first name.',
+        'details.lastName' => 'Enter your last name.',
+        'details.email' => 'Enter your email address.',
+        'details.mobile' => 'Enter your mobile number.',
+    ] as $name => $message) {
+        $field = $document->querySelector('[name="'.$name.'"]');
+        $error = $document->getElementById($field->getAttribute('aria-describedby'));
+        expect(trim($error->textContent))->toBe($message);
+    }
+});
+
 test('a suburb or a street without a number cannot be submitted as the job address', function (string $address) {
     guestQuote()->set('address', $address)->call('submit', 'valid-token')
         ->assertHasErrors('address')->assertSeeText('Include the street number and street name.');
