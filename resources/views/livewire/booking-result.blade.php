@@ -113,9 +113,7 @@
         </x-slot:additional>
     </x-request-result-header>
 
-    @if (session('booking.reply'))
-        <flux:callout variant="success" :heading="session('booking.reply')" />
-    @endif
+    <x-success-message :message="session('booking.reply')" />
     @if ($result->exists && ($result->stage === BookingStage::RescheduleRequested || $result->response_type === 'information') && \App\Actions\BookingAccess::allowed($result))
         <livewire:booking-response :booking="$result" :key="'booking-response-'.$result->id" />
     @elseif ($result->customer_message && in_array($result->stage, [BookingStage::Declined, BookingStage::Cancelled], true))

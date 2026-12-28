@@ -96,7 +96,9 @@ class ManageQuote extends Component
     /** @return array<string, string> */
     protected function messages(): array
     {
-        return $this->jobMessages();
+        return [
+            'message.required' => $this->action === 'ask' ? __('Enter your question.') : __('Enter your reply.'),
+        ] + $this->jobMessages();
     }
 
     public function start(string $action): void

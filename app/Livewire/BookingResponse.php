@@ -55,7 +55,7 @@ class BookingResponse extends Component
     /** @return array<string, string> */
     protected function messages(): array
     {
-        return $this->attachmentMessages();
+        return ['message.required' => __('Enter your reply.')] + $this->attachmentMessages();
     }
 
     public function reply(): void

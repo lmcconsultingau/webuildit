@@ -142,6 +142,7 @@ test('information requests keep the original job, record replies and cancel the 
     app(MaintainQuotes::class)();
     Notification::assertCount(2);
     manageRequest($quote)->assertSeeText('What size is the desk?')->call('start', 'respond')
+        ->call('submit')->assertHasErrors(['message' => 'required'])->assertSeeText('Enter your reply.')
         ->set('message', 'Two metres wide.')->set('productLinks.0', 'https://example.test/desk')
         ->set('photos', [UploadedFile::fake()->image('extra.jpg')])->call('submit')->assertHasNoErrors()->assertRedirect();
     $this->travel(5)->days();
@@ -192,7 +193,9 @@ test('questions preserve deadlines and a revision invalidates the old estimate w
     $deadline = $quote->expires_at;
     $old = manageRequest($quote)->call('start', 'accept');
     $this->travel(2)->days();
-    manageRequest($quote)->call('start', 'ask')->set('message', 'Does that include travel?')->call('submit')->assertRedirect();
+    manageRequest($quote)->call('start', 'ask')
+        ->call('submit')->assertHasErrors(['message' => 'required'])->assertSeeText('Enter your question.')
+        ->set('message', 'Does that include travel?')->call('submit')->assertRedirect();
     $this->review->reply($quote, 'Yes, it does.');
     expect($quote->expires_at->equalTo($deadline))->toBeTrue();
     manageRequest($quote)->assertSeeText('Yes, it does.')->call('start', 'revise')

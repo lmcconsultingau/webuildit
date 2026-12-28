@@ -19,7 +19,8 @@
         <p class="font-semibold">{{ __('Please respond by :time.', ['time' => $booking->response_due_at->timezone('Australia/Melbourne')->format('g:i a \o\n j F Y')]) }}</p>
         @if ($booking->response_type === 'information')
             <x-request-form id="booking-response" submit="reply" x-data="{ oversizedPhotos: [] }" class="w-full! py-0!">
-                <flux:textarea wire:model="message" :label="__('Your reply')" rows="4" maxlength="5000" required />
+                <flux:textarea wire:model="message" :label="__('Your reply')" rows="4" maxlength="5000" required
+                    error:id="reply-error" aria-describedby="reply-error" />
                 @include('livewire.job-fields', ['attachmentsOnly' => true])
                 <flux:error name="submission" />
                 @include('livewire.request-submit', ['showJobFeedback' => true, 'submitLabel' => __('Send reply')])

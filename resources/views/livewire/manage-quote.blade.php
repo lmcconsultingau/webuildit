@@ -9,7 +9,9 @@
         @if (! $quote)
             <flux:heading level="2" class="font-display text-3xl! font-extrabold!">{{ __('Need a new link?') }}</flux:heading>
             @if ($sent)
-                <p role="status">{{ __('If this request is still available, we’ve sent a new link to the original email address. Check your junk folder too.') }}</p>
+                <p wire:key="quote-link-sent" role="status" tabindex="-1" x-init="$nextTick(() => $el.focus())">
+                    {{ __('If this request is still available, we’ve sent a new link to the original email address. Check your junk folder too.') }}
+                </p>
             @else
                 <p>{{ __('For your privacy, you’ll need a current link from your email. Requesting a new link won’t extend your quote or verification deadline.') }}</p>
                 <flux:button wire:click="resend" variant="primary" class="min-h-12 cursor-pointer justify-self-start rounded-xl! bg-sunshine! font-display text-base! font-extrabold! text-slate-950! hover:bg-yellow-300!">
@@ -26,9 +28,7 @@
                 {{ __('Confirm my request') }}
             </flux:button>
         @else
-            @if (session('quote.updated'))
-                <flux:callout variant="success" icon="check-circle" :heading="session('quote.updated')" />
-            @endif
+            <x-success-message :message="session('quote.updated')" icon="check-circle" />
             <x-account-quote :quote="$quote" detail />
             <div class="grid min-w-0 grid-cols-1 gap-6 @3xl/page:grid-cols-2 @3xl/page:gap-10">
                 <section class="grid min-w-0 content-start gap-3 wrap-anywhere">
@@ -97,7 +97,7 @@
             @if (! $action && $options)
                 <div class="grid gap-3 border-t border-slate-300 pt-6 @3xl/page:flex @3xl/page:flex-wrap">
                     @foreach ($options as $key => $label)
-                        <flux:button wire:click="start('{{ $key }}')" variant="outline"
+                        <flux:button wire:click="start('{{ $key }}')" data-form-action="{{ $key }}" variant="outline"
                             @class(['h-auto! min-h-12 cursor-pointer rounded-xl! py-2! font-display text-base! font-bold! whitespace-normal!',
                                 'border-sunshine! bg-sunshine! text-slate-950! hover:bg-yellow-300!' => in_array($key, ['accept', 'respond']),
                                 'border-royal! text-royal! hover:bg-blue-50!' => ! in_array($key, ['accept', 'respond'])])>
@@ -134,7 +134,8 @@
                 <flux:textarea wire:model="message" :label="match ($action) {
                     'ask' => __('Your question'), 'respond' => __('Your reply'),
                     'revise' => __('Changes to the job or duration (optional)'), default => __('Comment (optional)'),
-                }" rows="3" maxlength="5000" />
+                }" rows="3" maxlength="5000" :required="in_array($action, ['ask', 'respond'], true)"
+                    error:id="message-error" aria-describedby="message-error" />
                 @if ($action === 'respond')
                     @include('livewire.job-fields', ['attachmentsOnly' => true])
                 @endif
@@ -153,3 +154,5 @@
         </x-request-form>
     @endif
 </div>
+
+@include('partials.return-action-focus', ['cancelMethod' => 'cancel'])

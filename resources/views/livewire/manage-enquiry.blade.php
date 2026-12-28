@@ -7,7 +7,9 @@
         @if (! $enquiry)
             <flux:heading level="2" class="font-display text-3xl! font-extrabold!">{{ __('Need a new link?') }}</flux:heading>
             @if ($sent)
-                <p role="status">{{ __('If this enquiry is still available, we’ve sent a link to the original email address. Check your junk folder too.') }}</p>
+                <p wire:key="enquiry-link-sent" role="status" tabindex="-1" x-init="$nextTick(() => $el.focus())">
+                    {{ __('If this enquiry is still available, we’ve sent a link to the original email address. Check your junk folder too.') }}
+                </p>
             @else
                 <p>{{ __('To see your messages, open the private link in your email. Requesting a new link won’t extend the time to confirm or reopen your enquiry.') }}</p>
                 <flux:button wire:click="resend" variant="primary" class="min-h-12 cursor-pointer justify-self-start rounded-xl! bg-sunshine! font-display text-base! font-extrabold! text-slate-950! hover:bg-yellow-300!">
@@ -24,9 +26,7 @@
                 {{ __('Confirm my enquiry') }}
             </flux:button>
         @else
-            @if (session('enquiry.updated'))
-                <flux:callout variant="success" icon="check-circle" :heading="session('enquiry.updated')" />
-            @endif
+            <x-success-message :message="session('enquiry.updated')" icon="check-circle" />
             <x-account-enquiry :enquiry="$enquiry" :related-url="$relatedUrl" detail />
             <section class="grid gap-4 wrap-anywhere">
                 <flux:heading level="2" class="font-display text-2xl! font-extrabold!">{{ __('Messages') }}</flux:heading>
@@ -76,7 +76,8 @@
     </div>
     @if ($enquiry?->canReply())
         <x-request-form id="enquiry-response" wire:key="enquiry-response" submit="reply" x-data="{ oversizedPhotos: [] }">
-            <flux:textarea wire:model="message" :label="__('Your reply')" rows="4" maxlength="5000" required />
+            <flux:textarea wire:model="message" :label="__('Your reply')" rows="4" maxlength="5000" required
+                error:id="reply-error" aria-describedby="reply-error" />
             @include('livewire.job-fields', ['attachmentsOnly' => true])
             <flux:error name="submission" />
             <div class="flex flex-wrap items-center gap-4">
