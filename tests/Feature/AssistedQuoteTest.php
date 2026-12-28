@@ -11,6 +11,7 @@ use App\Models\QuoteStage;
 use App\Models\User;
 use App\Notifications\QuoteUpdate;
 use Database\Seeders\AdministrationSeeder;
+use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -172,8 +173,12 @@ test('emailing the preview issues one private quote that a guest can accept with
 
 test('a printed quote needs no email and the administrator must explicitly confirm approval', function () {
     $form = previewAssistedQuote()->assertDontSeeText('Email a private link')
-        ->call('issueQuote')->assertHasErrors('delivery')
-        ->set('delivery', 'email')->call('issueQuote')->assertHasErrors('delivery');
+        ->call('issueQuote')->assertHasErrors('delivery');
+    $page = HTMLDocument::createFromString($form->html(), LIBXML_NOERROR);
+    $delivery = $page->querySelector('ui-radio-group');
+    expect(trim($page->getElementById($delivery->getAttribute('aria-describedby'))->textContent))->toBe('Choose how to give the customer their quote.');
+
+    $form->set('delivery', 'email')->call('issueQuote')->assertHasErrors('delivery');
     $this->assertDatabaseCount('quote_requests', 0);
     $form->set('delivery', 'print')->call('issueQuote')->assertHasNoErrors();
     $quote = QuoteRequest::sole();

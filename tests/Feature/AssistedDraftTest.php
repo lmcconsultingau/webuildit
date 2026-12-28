@@ -6,6 +6,7 @@ use App\Models\BookingRequest;
 use App\Models\User;
 use Database\Seeders\AdministrationSeeder;
 use Database\Seeders\AssistedDraftSeeder;
+use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -28,9 +29,13 @@ test('typing an incomplete customer saves one encrypted draft without making a r
     $form = Livewire::test(AdministrationCreate::class)->set('search', 'nobody@example.test')
         ->call('searchCustomers')->call('enterManually')->set('details.firstName', ' ');
     $this->assertDatabaseCount('assisted_drafts', 0);
+    $page = HTMLDocument::createFromString($form->html(), LIBXML_NOERROR);
+    expect(trim($page->querySelector('header [role="status"]')->textContent))->toBeEmpty();
 
-    $form->set('details.firstName', 'Taylor')->set('details.email', 'unfinished@')
-        ->assertSeeText('Draft saved')->call('finishLater')->assertRedirectToRoute('administration.quotes');
+    $form->set('details.firstName', 'Taylor')->set('details.email', 'unfinished@');
+    $page = HTMLDocument::createFromString($form->html(), LIBXML_NOERROR);
+    expect($page->querySelector('header [role="status"]')->textContent)->toContain('Draft saved');
+    $form->call('finishLater')->assertRedirectToRoute('administration.quotes');
 
     $draft = AssistedDraft::sole();
     expect($draft->administrator_id)->toBe($admin->id);
@@ -90,7 +95,12 @@ test('only real edits extend the draft lifetime and an old tab cannot overwrite 
     $form->set('details.firstName', $draft->payload['details']['firstName']);
     expect($draft->fresh()->updated_at->toDateTimeString())->toBe(now()->subDays(29)->toDateTimeString());
     $form->set('details.firstName', 'New name');
-    $old->set('details.firstName', 'Old tab')->assertSeeText('Your changes weren’t saved');
+    $old->set('details.firstName', 'Old tab');
+    $page = HTMLDocument::createFromString($old->html(), LIBXML_NOERROR);
+    expect(trim($page->querySelector('header [role="status"]')->textContent))->toBeEmpty();
+    $warning = $page->querySelector('[role="group"][tabindex="-1"]');
+    expect(trim($page->getElementById($warning->getAttribute('aria-labelledby'))->textContent))->toBe('Your changes weren’t saved');
+    expect($page->getElementById($warning->getAttribute('aria-describedby'))->textContent)->toContain('Return to My drafts');
     expect($draft->fresh()->payload['details']['firstName'])->toBe('New name');
     expect($draft->fresh()->payload['photos'])->toBe($photos);
     $this->travel(29)->days();

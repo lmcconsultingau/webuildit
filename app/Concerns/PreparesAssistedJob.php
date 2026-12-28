@@ -158,6 +158,5 @@ trait PreparesAssistedJob
         }
         $this->step = $step;
         $this->saveDraft();
-        $this->js("document.getElementById('assisted-step')?.focus()");
     }
 }

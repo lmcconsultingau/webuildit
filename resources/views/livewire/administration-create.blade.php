@@ -1,18 +1,26 @@
-<div class="grid grid-cols-1 gap-6 [--color-accent:var(--color-royal)] [--color-accent-content:var(--color-royal)] [&_button:enabled]:cursor-pointer [&_[data-flux-button]]:min-h-11 [&_[data-flux-button]]:rounded-xl! [&_[data-flux-button]]:font-bold! [&_[data-flux-control]:not([data-flux-checkbox],[data-flux-radio])]:min-h-12">
+<div x-init="$watch('$wire.step', () => $nextTick(() => $el.querySelector('h2[tabindex]')?.focus()))"
+    class="grid grid-cols-1 gap-6 [--color-accent:var(--color-royal)] [--color-accent-content:var(--color-royal)] [&_button:enabled]:cursor-pointer [&_[data-flux-button]]:min-h-11 [&_[data-flux-button]]:rounded-xl! [&_[data-flux-button]]:font-bold! [&_[data-flux-control]:not([data-flux-checkbox],[data-flux-radio])]:min-h-12">
     <header class="flex flex-wrap items-end justify-between gap-3">
         <div>
             <p class="mb-1 font-bold text-royal">{{ __('Administration') }}</p>
             <flux:heading level="1" class="font-display text-4xl! font-extrabold! tracking-tight text-slate-950 @3xl/page:text-5xl!">
                 {{ $heading }}
             </flux:heading>
+            @php($hasDraft = $draftId && ! $draftConflict && ! $this->quoteUnavailable)
+            @php($savedMessage = $step === 'visit' ? __('Visit details saved') : __('Draft saved'))
+            <span role="status" class="sr-only">
+                @if ($hasDraft)
+                    <span wire:key="draft-saved-{{ $draftRevision }}">{{ $savedMessage }}</span>
+                @endif
+            </span>
         </div>
-        @if ($draftId && ! $draftConflict && ! $this->quoteUnavailable)
+        @if ($hasDraft)
             <div class="flex flex-wrap items-center gap-3">
                 @if ($step === 'visit')
-                    <flux:badge color="green" icon="check">{{ __('Visit details saved') }}</flux:badge>
+                    <flux:badge aria-hidden="true" color="green" icon="check">{{ $savedMessage }}</flux:badge>
                 @else
-                    <span wire:dirty.remove>
-                        <flux:badge color="green" icon="check">{{ __('Draft saved') }}</flux:badge>
+                    <span aria-hidden="true" wire:dirty.remove>
+                        <flux:badge color="green" icon="check">{{ $savedMessage }}</flux:badge>
                     </span>
                     <span wire:dirty>{{ __('Saving…') }}</span>
                 @endif
@@ -24,35 +32,35 @@
     </header>
 
     @if ($this->quoteUnavailable)
-        <flux:callout variant="warning" :heading="__('This quote is no longer available for booking')">
-            {{ __('It may have changed, expired or already been booked. Check the quote before continuing.') }}
+        <flux:callout variant="warning" role="group" tabindex="-1" x-init="$nextTick(() => $el.focus())"
+            aria-labelledby="unavailable-quote-heading" aria-describedby="unavailable-quote-message">
+            <flux:callout.heading id="unavailable-quote-heading">{{ __('This quote is no longer available for booking') }}</flux:callout.heading>
+            <p id="unavailable-quote-message">{{ __('It may have changed, expired or already been booked. Check the quote before continuing.') }}</p>
         </flux:callout>
         <flux:button :href="$this->sourceQuote ? route('administration.quotes.show', $this->sourceQuote) : route('administration.quotes')" icon="arrow-left" class="w-fit border-royal! text-royal!">
             {{ __('Back to quotes') }}
         </flux:button>
     @elseif ($draftConflict)
-        <flux:callout variant="warning" :heading="__('Your changes weren’t saved')">
-            {{ __('This draft has changed or expired. Return to My drafts to check the latest version.') }}
+        <flux:callout variant="warning" role="group" tabindex="-1" x-init="$nextTick(() => $el.focus())"
+            aria-labelledby="draft-conflict-heading" aria-describedby="draft-conflict-message">
+            <flux:callout.heading id="draft-conflict-heading">{{ __('Your changes weren’t saved') }}</flux:callout.heading>
+            <p id="draft-conflict-message">{{ __('This draft has changed or expired. Return to My drafts to check the latest version.') }}</p>
         </flux:callout>
         <flux:button :href="route($booking ? 'administration.bookings' : 'administration.quotes')" icon="arrow-left" class="w-fit border-royal! text-royal! hover:bg-blue-50!">{{ __('Back to my drafts') }}</flux:button>
     @elseif ($step === 'search')
         <flux:card wire:key="customer-search" class="grid grid-cols-1 gap-5 rounded-2xl!">
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <flux:heading level="2" class="font-display text-2xl! font-extrabold! tracking-tight text-slate-950">
+                <flux:heading level="2" tabindex="-1" class="font-display text-2xl! font-extrabold! tracking-tight text-slate-950 focus:outline-none">
                     {{ __('Find a customer') }}
                 </flux:heading>
                 <flux:button wire:click="enterManually" icon="user-plus" class="border-royal! text-royal! hover:bg-blue-50!">
                     {{ __('Enter details manually') }}
                 </flux:button>
             </div>
-            <form wire:submit="searchCustomers" role="search" class="grid grid-cols-1 items-start gap-3 @md/page:grid-cols-[1fr_auto]">
-                <div class="min-w-0">
-                    <flux:input wire:model="search" icon="magnifying-glass" autocomplete="off" maxlength="255"
-                        :aria-label="__('Search customers by name, email or mobile')" :placeholder="__('Name, email or mobile')" class:input="rounded-xl!" />
-                    <flux:error name="search" />
-                </div>
+            <x-administration-search submit="searchCustomers" :label="__('Search customers by name, email or mobile')"
+                :placeholder="__('Name, email or mobile')" input-class="rounded-xl!" class="grid grid-cols-1 items-start gap-3 @md/page:grid-cols-[1fr_auto]">
                 <flux:button type="submit" variant="primary" class="min-h-12! bg-sunshine! text-slate-950! hover:bg-yellow-300!">{{ __('Search') }}</flux:button>
-            </form>
+            </x-administration-search>
             <div role="status" class="text-slate-700">
                 @if ($term === '')
                     {{ __('Search previous bookings, quotes, enquiries and registered accounts.') }}
@@ -88,10 +96,11 @@
                     @endforeach
                 </ul>
                 @if ($lastPage > 1)
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <flux:button wire:click="changePage(-1)" :disabled="$page === 1">{{ __('Previous') }}</flux:button>
-                        <span>{{ __('Page :page of :last', ['page' => $page, 'last' => $lastPage]) }}</span>
-                        <flux:button wire:click="changePage(1)" :disabled="$page === $lastPage">{{ __('Next') }}</flux:button>
+                    <div class="flex flex-wrap items-center justify-between gap-2"
+                        x-on:click.capture="if ($event.target.closest('[aria-disabled=true]')) $event.stopPropagation()">
+                        <flux:button wire:click="changePage(-1)" :aria-disabled="$page === 1 ? 'true' : 'false'" class="aria-disabled:cursor-not-allowed! aria-disabled:opacity-50">{{ __('Previous') }}</flux:button>
+                        <span role="status">{{ __('Page :page of :last', ['page' => $page, 'last' => $lastPage]) }}</span>
+                        <flux:button wire:click="changePage(1)" :aria-disabled="$page === $lastPage ? 'true' : 'false'" class="aria-disabled:cursor-not-allowed! aria-disabled:opacity-50">{{ __('Next') }}</flux:button>
                     </div>
                 @endif
             @endif
@@ -121,7 +130,7 @@
     @elseif ($step === 'selected')
         <flux:card wire:key="selected-customer" class="grid grid-cols-1 gap-4 rounded-2xl!">
             <div class="flex flex-wrap items-center gap-3">
-                <flux:heading level="2" class="font-display text-2xl! font-extrabold! text-slate-950">{{ __('Selected customer') }}</flux:heading>
+                <flux:heading level="2" tabindex="-1" class="font-display text-2xl! font-extrabold! text-slate-950 focus:outline-none">{{ __('Selected customer') }}</flux:heading>
                 <flux:badge :color="$accountId ? 'green' : 'zinc'">{{ $accountId ? __('Verified account') : __('Guest') }}</flux:badge>
             </div>
             <div class="grid grid-cols-1 gap-1">
@@ -145,3 +154,5 @@
         @include('livewire.assisted-job')
     @endif
 </div>
+
+@include('partials.form-error-focus')

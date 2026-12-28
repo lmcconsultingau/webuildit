@@ -15,6 +15,7 @@ use App\Notifications\BookingDecision;
 use App\Notifications\BookingUpdate;
 use Carbon\CarbonImmutable;
 use Database\Seeders\AdministrationSeeder;
+use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
@@ -125,8 +126,12 @@ test('accepted quotes carry the agreed job, duration and prices into a draft wit
     expect($quote->refresh()->booking_request_id)->toBeNull()->and(session('quotes.access.'.$quote->reference))->toBeNull();
     $quote->stage = QuoteStage::Declined;
     $quote->save();
-    $this->get(route('administration.bookings.create', ['draft' => $form->get('draftId')]))
-        ->assertOk()->assertSeeText('This quote is no longer available')->assertDontSeeText('Review booking');
+    $response = $this->get(route('administration.bookings.create', ['draft' => $form->get('draftId')]))
+        ->assertOk()->assertDontSeeText('Review booking');
+    $page = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR);
+    $warning = $page->querySelector('main [role="group"][tabindex="-1"]');
+    expect(trim($page->getElementById($warning->getAttribute('aria-labelledby'))->textContent))->toBe('This quote is no longer available for booking');
+    expect($page->getElementById($warning->getAttribute('aria-describedby'))->textContent)->toContain('Check the quote before continuing.');
     Notification::assertNothingSent();
 });
 
@@ -151,6 +156,11 @@ test('a private approval covers only the reviewed visit and survives resuming it
         ->set('overrideConfirmed', true)->set('overrideReason', 'Verified the drive by phone')
         ->call('approveExceptions')->assertHasNoErrors()->assertSeeText('Exceptions approved')
         ->assertSeeText('$215')->assertDontSeeText('Approve exceptions');
+
+    $page = HTMLDocument::createFromString($form->html(), LIBXML_NOERROR);
+    $status = $page->querySelector('[role="status"][tabindex="-1"]');
+    expect(trim($page->getElementById($status->getAttribute('aria-labelledby'))->textContent))->toBe('Approved by you');
+    expect($page->getElementById($status->getAttribute('aria-describedby'))->textContent)->toBe('Editing the visit will clear this approval.');
 
     $draft = AssistedDraft::sole();
     $approval = $draft->payload['visit']['exceptionApproval'];
@@ -196,6 +206,27 @@ test('manual times flag travel, working hours and calendar blocks without changi
         ->call('adjustVisit')->set('startTime', '17:00')->call('previewAdjustment')
         ->assertSeeText('outside working hours')->assertSeeText('overlaps blocked time')
         ->assertSeeTextInOrder(['$70', '$12', '$82'])->call('adjustVisit')->set('minutes', 60)->assertForbidden();
+});
+
+test('manual visit fields describe their errors alongside any travel instructions', function () {
+    $form = assistedVisitForm()->call('prepareSchedule')->call('adjustVisit')
+        ->set('visitDate', null)->call('previewAdjustment')->assertHasErrors(['visitDate', 'startTime']);
+
+    $page = HTMLDocument::createFromString($form->html(), LIBXML_NOERROR);
+    $date = $page->querySelector('input[name="visitDate"]');
+    expect(trim($page->getElementById($date->getAttribute('aria-describedby'))->textContent))->toBe('Choose a date.');
+
+    $form->set('visitDate', '2027-01-12')->set('startTime', '15:00')->set('customLabour', true)
+        ->call('previewAdjustment')->assertHasErrors(['labour', 'travel']);
+
+    $page = HTMLDocument::createFromString($form->html(), LIBXML_NOERROR);
+    $labour = $page->querySelector('input[name="labour"]');
+    $travel = $page->querySelector('input[name="travel"]');
+    $descriptions = collect(explode(' ', $travel->getAttribute('aria-describedby')))
+        ->map(fn (string $id): string => trim($page->getElementById($id)->textContent));
+
+    expect(trim($page->getElementById($labour->getAttribute('aria-describedby'))->textContent))->toBe('Enter a custom labour price.')
+        ->and($descriptions->all())->toContain('Distance unknown. Enter the travel charge.', 'Enter a travel charge. Enter 0 for free travel.');
 });
 
 test('manual adjustments reject past times and invalid prices and can return to standard rates', function () {
@@ -252,21 +283,44 @@ test('urgent assisted bookings skip the payment window only for deposits already
 })->with(['cash', 'payid']);
 
 test('an assisted offer checks the last possible reply before reserving the time', function () {
-    reviewedAssistedVisit('sam@example.test', '11:00')->set('bookingAction', 'offer')
-        ->set('replyBy', '2027-01-12T09:01')->call('issueBooking')->assertHasErrors('replyBy')->assertSeeText('9:00 am')
-        ->set('replyBy', '2027-01-12T09:00')->call('issueBooking')->assertHasNoErrors()->assertRedirect();
+    $form = reviewedAssistedVisit('sam@example.test', '11:00')
+        ->assertSeeHtmlInOrder(['How would you like to proceed?', 'name="replyBy"', 'name="approvalMethod"'])
+        ->set('bookingAction', 'offer')
+        ->set('replyBy', '2027-01-12T09:01')->call('issueBooking')->assertHasErrors('replyBy');
+    $page = HTMLDocument::createFromString($form->html(), LIBXML_NOERROR);
+    $deadline = $page->querySelector('input[name="replyBy"]');
+    expect($page->getElementById($deadline->getAttribute('aria-describedby'))->textContent)->toContain('9:00 am');
+
+    $form->set('replyBy', '2027-01-12T09:00')->call('issueBooking')->assertHasNoErrors()->assertRedirect();
     expect(BookingRequest::sole()->canConfirm())->toBeTrue();
+});
+
+test('switching from cash to PayID requires fresh confirmation of approval and payment', function () {
+    reviewedAssistedVisit()->set('bookingAction', 'cash')->set('approvalMethod', 'phone')
+        ->set('approvalConfirmed', true)->set('depositReceived', true)
+        ->set('bookingAction', 'payid')->set('approvalMethod', 'phone')
+        ->call('issueBooking')->assertHasErrors(['approvalConfirmed', 'depositReceived']);
+
+    $this->assertDatabaseCount('booking_requests', 0);
+    Notification::assertNothingSent();
 });
 
 test('verified manual deposits require customer agreement and a receipt before confirming one visit', function (string $method) {
     config(['app.owner.email' => 'alerts@example.test']);
-    $form = reviewedAssistedVisit()->assertDontSeeText('Email a deposit link')->set('bookingAction', 'link')
+    $form = reviewedAssistedVisit()->assertDontSeeText('Email a deposit link')
+        ->assertDontSee('name="replyBy"', false)->assertSee('name="approvalMethod"', false)
+        ->set('bookingAction', 'link')
         ->set('approvalMethod', 'phone')->set('approvalConfirmed', true)->call('issueBooking')->assertHasErrors('bookingAction')
         ->set('bookingAction', $method)->call('issueBooking')
         ->assertHasErrors(['approvalMethod', 'approvalConfirmed', 'depositReceived'])
         ->assertSeeText('Confirm you have received the $20 deposit.')
         ->set('approvalMethod', 'other')->set('approvalConfirmed', true)->set('depositReceived', true)
         ->call('issueBooking')->assertHasErrors('approvalNotes');
+    $page = HTMLDocument::createFromString($form->html(), LIBXML_NOERROR);
+    $notes = $page->querySelector('textarea[name="approvalNotes"]');
+    $descriptions = collect(explode(' ', $notes->getAttribute('aria-describedby')))
+        ->map(fn (string $id): string => trim($page->getElementById($id)->textContent));
+    expect($descriptions->all())->toContain('Only visible to administrators.', 'Describe how the customer approved the visit.');
     $this->assertDatabaseCount('booking_requests', 0);
     $form->set('approvalNotes', 'Received a signed note')->call('issueBooking')->assertHasNoErrors();
     $booking = BookingRequest::sole();

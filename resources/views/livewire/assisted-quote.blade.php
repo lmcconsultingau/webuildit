@@ -18,6 +18,8 @@
         <flux:button wire:click="editEstimate" class="border-royal! text-royal! hover:bg-blue-50!">{{ __('Edit estimate') }}</flux:button>
         <form wire:submit="issueQuote" class="grid grid-cols-1 gap-4 border-t border-slate-200 pt-4">
             <flux:radio.group wire:model.live="delivery" :label="__('How will the customer receive the quote?')"
+                error:id="delivery-error" aria-describedby="delivery-error"
+                x-on:focus.capture="if (!$el.contains($event.relatedTarget)) $event.stopPropagation()"
                 class="gap-3 [&_[data-flux-radio]]:mt-0 [&_[data-flux-radio]]:self-center [&_[data-flux-radio]+[data-flux-label]]:min-h-11">
                 @foreach (IssueAssistedQuote::METHODS as $value => $label)
                     @if ($value !== 'email' || filled($details->email))
@@ -29,22 +31,22 @@
                 <flux:link as="button" type="button" wire:click="editCustomer" class="min-h-11 text-start font-bold text-royal!">{{ __('Add an email address to send a private link') }}</flux:link>
             @endif
             <div aria-live="polite" class="grid gap-2 rounded-xl bg-blue-50 p-4 text-sm">
-                <p>{{ match ($delivery) {
-                    'email' => __('We’ll email a private link to :email so the customer can review and respond.', ['email' => $details->email]),
-                    'print' => __('You can print the quote on the next screen. We won’t send an email.'),
-                    'verbal' => __('Choose this when you’ve told the customer the price. We won’t send an email.'),
-                    default => __('This draft hasn’t been shared with the customer.'),
-                } }}</p>
+                <p x-bind:hidden="!!$wire.delivery">{{ __('This draft hasn’t been shared with the customer.') }}</p>
+                @if (filled($details->email))
+                    <p x-cloak x-bind:hidden="$wire.delivery !== 'email'">{{ __('We’ll email a private link to :email so the customer can review and respond.', ['email' => $details->email]) }}</p>
+                @endif
+                <p x-cloak x-bind:hidden="$wire.delivery !== 'print'">{{ __('You can print the quote on the next screen. We won’t send an email.') }}</p>
+                <p x-cloak x-bind:hidden="$wire.delivery !== 'verbal'">{{ __('Choose this when you’ve told the customer the price. We won’t send an email.') }}</p>
                 <p>{{ __('The quote will be valid for :days days. Creating it won’t record approval or book a visit.', ['days' => QuoteLifecycle::VALID_DAYS]) }}</p>
             </div>
             <flux:error name="submission" />
             <flux:button type="submit" variant="primary" class="bg-sunshine! text-slate-950! hover:bg-yellow-300!">
-                {{ match ($delivery) {
-                    'email' => __('Create and email quote'),
-                    'print' => __('Create quote for printing'),
-                    'verbal' => __('Record verbal quote'),
-                    default => __('Create quote'),
-                } }}
+                <span x-bind:hidden="!!$wire.delivery">{{ __('Create quote') }}</span>
+                @if (filled($details->email))
+                    <span x-cloak x-bind:hidden="$wire.delivery !== 'email'">{{ __('Create and email quote') }}</span>
+                @endif
+                <span x-cloak x-bind:hidden="$wire.delivery !== 'print'">{{ __('Create quote for printing') }}</span>
+                <span x-cloak x-bind:hidden="$wire.delivery !== 'verbal'">{{ __('Record verbal quote') }}</span>
             </flux:button>
         </form>
     @endif

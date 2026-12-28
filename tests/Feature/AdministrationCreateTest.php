@@ -8,6 +8,7 @@ use App\Models\QuoteRequest;
 use App\Models\QuoteStage;
 use App\Models\User;
 use Database\Seeders\AdministrationSeeder;
+use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
@@ -127,10 +128,21 @@ test('customer results are paged, escaped and limited to selectable entries', fu
     User::factory()->count(11)->sequence(fn ($sequence) => ['name' => 'Robin Last'.$sequence->index, 'email' => 'robin'.$sequence->index.'@example.test'])->create();
     User::factory()->create(['name' => '<b>Pat</b> Lee', 'email' => 'pat@example.test']);
 
-    Livewire::test(AdministrationCreate::class)->call('searchCustomers')->assertHasErrors('search')
-        ->set('search', 'Robin')->call('searchCustomers')->assertCount('matches', 10)
-        ->call('changePage', 1)->assertCount('matches', 1)
-        ->set('search', 'Pat@')->call('searchCustomers')->assertSee('&lt;b&gt;Pat&lt;/b&gt;', false)->assertDontSee('<b>Pat</b>', false)
+    $search = Livewire::test(AdministrationCreate::class)->call('searchCustomers')->assertHasErrors('search');
+    $page = HTMLDocument::createFromString($search->html(), LIBXML_NOERROR);
+    $field = $page->querySelector('input[name="search"]');
+    $error = $page->getElementById($field->getAttribute('aria-describedby'));
+    expect(trim($error->textContent))->toBe('Enter a name, email address or mobile number.');
+
+    $search->set('search', 'Robin')->call('searchCustomers')->assertCount('matches', 10);
+    $first = HTMLDocument::createFromString($search->html(), LIBXML_NOERROR);
+    expect(trim($first->querySelector('button[aria-disabled="true"]:not([disabled])')->textContent))->toBe('Previous');
+
+    $search->call('changePage', 1)->assertCount('matches', 1);
+    $last = HTMLDocument::createFromString($search->html(), LIBXML_NOERROR);
+    expect(trim($last->querySelector('button[aria-disabled="true"]:not([disabled])')->textContent))->toBe('Next');
+
+    $search->set('search', 'Pat@')->call('searchCustomers')->assertSee('&lt;b&gt;Pat&lt;/b&gt;', false)->assertDontSee('<b>Pat</b>', false)
         ->set('search', 'no-match')->call('searchCustomers')->assertSeeText('No customers found')
         ->call('selectCustomer', 0)->assertStatus(422);
 });

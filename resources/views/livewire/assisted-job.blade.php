@@ -35,7 +35,19 @@
             </x-administration-quote-job>
         @endif
         <flux:card class="rounded-2xl!">
-            <form wire:submit="{{ $booking ? 'prepareSchedule' : 'preparePricing' }}" x-data="{ oversizedPhotos: [] }" novalidate class="grid grid-cols-1 gap-6">
+            <form wire:submit="{{ $booking ? 'prepareSchedule' : 'preparePricing' }}" novalidate
+                x-data="{
+                    oversizedPhotos: [],
+                    async removeDraftPhoto(index) {
+                        const form = this.$root
+                        await this.$wire.removeDraftPhoto(index)
+                        await this.$nextTick()
+                        const previous = form.querySelectorAll('[data-remove-draft-photo]')[index - 1]
+                        const target = previous ?? form.querySelector('[data-flux-file-upload-dropzone]')
+                        target?.focus()
+                    },
+                }"
+                class="grid grid-cols-1 gap-6 [&_:is(input,textarea)[data-flux-control]]:placeholder:text-slate-600">
                 @unless ($quoteReference)
                     @include('livewire.job-fields', ['assisted' => true])
                     <flux:error name="submission" />
@@ -45,7 +57,7 @@
                                 <div wire:key="draft-photo-{{ $path }}" class="grid gap-1">
                                     <img src="{{ URL::temporarySignedRoute('job-photos.show', now()->addMinutes(10), ['path' => $path]) }}"
                                         class="size-28 rounded-xl object-cover" alt="{{ __('Job photo :number', ['number' => $loop->iteration]) }}">
-                                    <flux:button wire:click="removeDraftPhoto({{ $index }})" type="button" variant="ghost" icon="trash"
+                                    <flux:button data-remove-draft-photo x-on:click="removeDraftPhoto({{ $index }})" type="button" variant="ghost" icon="trash"
                                         :aria-label="__('Remove photo :number', ['number' => $loop->iteration])" class="text-red-700!">{{ __('Remove') }}</flux:button>
                                 </div>
                             @endforeach

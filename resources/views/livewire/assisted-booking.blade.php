@@ -36,8 +36,11 @@
         <flux:heading level="2">{{ __('Proposed visit') }}</flux:heading>
         <form wire:submit="previewAdjustment" novalidate class="grid min-w-0 grid-cols-1 gap-4 [&_[data-flux-checkbox]]:mt-0 [&_[data-flux-checkbox]]:self-center [&_[data-flux-checkbox]+[data-flux-label]]:min-h-11">
             <p>{{ __('All times are in Melbourne time. We’ll check the calendar and travel time before you approve any exceptions.') }}</p>
-            <flux:input type="date" wire:model.live="visitDate" :min="now(BookingSchedule::ZONE)->toDateString()" :label="__('Visit date')" required />
-            <flux:time-picker wire:model.live="startTime" type="input" locale="en-AU" time-format="12-hour" :label="__('Start time')" required />
+            <flux:input type="date" wire:model.live="visitDate" :min="now(BookingSchedule::ZONE)->toDateString()" :label="__('Visit date')" required
+                error:id="visit-date-error" aria-describedby="visit-date-error" />
+            <flux:time-picker wire:model.live="startTime" type="input" locale="en-AU" time-format="12-hour" :label="__('Start time')" required
+                error:id="visit-start-error" role="group"
+                x-init="$el.querySelectorAll('ui-time-picker-trigger input').forEach(input => input.setAttribute('aria-describedby', 'visit-start-error'))" />
             @if ($quoteReference)
                 <p>{{ __('The duration and price match the accepted quote.') }}</p>
                 <x-quote-estimate :$minutes :labour="$this->labourPrice" :travel="$travelFee" :$metres />
@@ -58,7 +61,8 @@
         $reasons = $this->visitWarnings;
         $conflicts = $this->visitConflicts;
     @endphp
-    <flux:card class="grid grid-cols-1 gap-4">
+    <flux:card class="grid grid-cols-1 gap-4"
+        x-init="$watch('$wire.exceptionApproval', approved => approved && $nextTick(() => $refs.approvalStatus?.focus()))">
         <flux:heading level="2">{{ __('Proposed visit') }}</flux:heading>
         @if (! $needsHelp)
             @if ($start)
@@ -96,15 +100,16 @@
                 @endforeach
             </flux:callout>
             @if ($exceptionApproval)
-                <div role="status" class="grid gap-2 text-sm">
-                    <flux:badge color="green" icon="check" class="w-fit">{{ __('Approved by you') }}</flux:badge>
+                <div x-ref="approvalStatus" role="status" tabindex="-1" aria-labelledby="approval-status" aria-describedby="approval-hint" class="grid gap-2 text-sm">
+                    <flux:badge id="approval-status" color="green" icon="check" class="w-fit">{{ __('Approved by you') }}</flux:badge>
                     <p class="whitespace-pre-line wrap-anywhere">{{ $exceptionApproval['reason'] }}</p>
-                    <p>{{ __('Editing the visit will clear this approval.') }}</p>
+                    <p id="approval-hint">{{ __('Editing the visit will clear this approval.') }}</p>
                 </div>
             @elseif ($start && $travelFee !== null)
                 <form wire:submit="approveExceptions" novalidate class="grid grid-cols-1 gap-4 [&_[data-flux-checkbox]]:mt-0 [&_[data-flux-checkbox]]:self-center">
-                    <flux:textarea wire:model="overrideReason" :label="__('Reason for approval (private)')" rows="2" maxlength="1000" required />
-                    <flux:checkbox wire:model="overrideConfirmed" :label="__('I’ve checked the schedule and approve the exceptions listed above.')" />
+                    <flux:textarea wire:model="overrideReason" :label="__('Reason for approval (private)')" rows="2" maxlength="1000" required
+                        error:id="override-reason-error" aria-describedby="override-reason-error" />
+                    <x-confirmation-checkbox wire:model="overrideConfirmed" :label="__('I’ve checked the schedule and approve the exceptions listed above.')" />
                     <flux:button type="submit" variant="primary" class="bg-sunshine! text-slate-950! hover:bg-yellow-300!">{{ __('Approve exceptions') }}</flux:button>
                     <p class="text-sm text-slate-700">{{ __('This records your approval only. The customer still needs to agree to the visit.') }}</p>
                 </form>
