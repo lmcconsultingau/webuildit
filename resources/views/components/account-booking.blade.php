@@ -6,6 +6,7 @@
 
 @php
     $stage = $booking->stage;
+    $forBooking = __('for :reference', ['reference' => $booking->customerReference()]);
     $start = $booking->starts_at?->setTimezone('Australia/Melbourne');
     $deadline = $booking->payment_due_at?->setTimezone('Australia/Melbourne');
     $canPay = $stage === BookingStage::AwaitingDeposit && $deadline?->isFuture() && ! $booking->awaitingManualDeposit();
@@ -89,42 +90,46 @@
                     $bill->balanceCents > 0 && app(BookingDeposit::class)->stripeConfigured() => __('View final bill and pay'),
                     default => __('View final bill'),
                 } }}
+                <span class="sr-only">{{ $forBooking }}</span>
             </flux:button>
         @endif
         @if ($booking->replacement_at || $booking->response_type === 'information')
             <flux:button :href="route('booking', ['reference' => $booking->reference])" class="min-h-12 rounded-xl! bg-sunshine! text-base! font-bold! text-slate-950!">
                 {{ $booking->replacement_at ? __('Review new time') : __('Reply to request') }}
+                <span class="sr-only">{{ $forBooking }}</span>
             </flux:button>
         @elseif ($stage === BookingStage::RescheduleRequested)
-            <flux:button :href="route('booking', ['reference' => $booking->reference])" class="min-h-12 rounded-xl! text-base! font-bold! text-royal!">{{ __('View rescheduling options') }}</flux:button>
+            <flux:button :href="route('booking', ['reference' => $booking->reference])" class="min-h-12 rounded-xl! text-base! font-bold! text-royal!">
+                {{ __('View rescheduling options') }} <span class="sr-only">{{ $forBooking }}</span>
+            </flux:button>
         @elseif ($canConfirm)
             <flux:button wire:click="confirmBooking('{{ $booking->reference }}', '{{ $booking->offerVersion() }}')" variant="primary"
                 class="min-h-12 cursor-pointer rounded-xl! bg-sunshine! font-display text-base! font-extrabold! text-slate-950! hover:bg-yellow-300!">
-                {{ __('Confirm booking') }}
+                {{ __('Confirm booking') }} <span class="sr-only">{{ $booking->customerReference() }}</span>
             </flux:button>
         @elseif ($canPay)
             <flux:button :href="route('booking', ['reference' => $booking->reference])" variant="primary"
                 class="min-h-12 rounded-xl! bg-sunshine! font-display text-base! font-extrabold! text-slate-950! hover:bg-yellow-300!">
-                {{ __('Pay deposit') }}
+                {{ __('Pay deposit') }} <span class="sr-only">{{ $forBooking }}</span>
             </flux:button>
         @elseif ($booking->canBookAgain())
             <flux:button :href="route('booking', ['repeat' => $booking->reference])" variant="primary"
                 class="min-h-12 rounded-xl! bg-royal! font-display text-base! font-extrabold! text-white! hover:bg-blue-800!">
-                {{ __('Book again') }}
+                {{ __('Book again') }} <span class="sr-only">{{ $forBooking }}</span>
             </flux:button>
         @endif
         @foreach (['reschedule' => __('Request a reschedule'), 'cancel' => __('Request a cancellation')] as $change => $label)
             @if ($booking->canRequest($change))
                 <flux:button :href="route('contact', ['booking' => $booking->reference, 'change' => $change])" variant="outline"
                     class="h-auto! min-h-12 rounded-xl! border-royal! py-2! text-base! font-semibold! text-balance whitespace-normal! text-royal! hover:bg-blue-50!">
-                    {{ $label }}
+                    {{ $label }} <span class="sr-only">{{ $forBooking }}</span>
                 </flux:button>
             @endif
         @endforeach
         @unless ($upcoming)
             <flux:button :href="route('contact', ['booking' => $booking->reference])" variant="outline"
                 class="min-h-12 rounded-xl! border-royal! text-base! font-semibold! text-royal! hover:bg-blue-50!">
-                {{ __('Contact us') }}
+                {{ __('Contact us') }} <span class="sr-only">{{ __('about :reference', ['reference' => $booking->customerReference()]) }}</span>
             </flux:button>
         @endunless
     </div>

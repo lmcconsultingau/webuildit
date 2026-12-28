@@ -53,7 +53,8 @@
         @else
             <section id="activity" aria-label="{{ __('Your activity') }}">
                 <flux:tab.group>
-                    <flux:tabs wire:model="tab" class="h-12! gap-1! border-slate-300! @3xl/page:gap-5! [&_[data-flux-tab]]:cursor-pointer [&_[data-flux-tab]]:font-display [&_[data-flux-tab]]:font-extrabold! [&_[data-flux-tab]:not([data-selected])]:text-slate-700! @min-[24rem]/page:[&_[data-flux-tab]]:text-lg!">
+                    <flux:tabs wire:model="tab" aria-label="{{ __('Account activity') }}"
+                        class="h-12! gap-1! border-slate-300! @3xl/page:gap-5! [&_[data-flux-tab]]:cursor-pointer [&_[data-flux-tab]]:font-display [&_[data-flux-tab]]:font-extrabold! [&_[data-flux-tab]:not([data-selected])]:text-slate-700! @min-[24rem]/page:[&_[data-flux-tab]]:text-lg!">
                         <flux:tab name="bookings">{{ __('Bookings') }}</flux:tab>
                         <flux:tab name="quotes">{{ __('Quotes') }}</flux:tab>
                         <flux:tab name="enquiries">
@@ -69,7 +70,8 @@
                             @foreach (['bookings' => $bookings, 'history' => $history] as $group => $records)
                                 @if ($records->isNotEmpty() || $records->hasPages())
                                     <section wire:key="{{ $group }}" id="{{ $group }}-list" aria-labelledby="{{ $group }}-heading" class="grid gap-4">
-                                        <flux:heading level="2" id="{{ $group }}-heading" class="font-display text-2xl! font-extrabold! tracking-tight text-slate-950 @3xl/page:text-3xl!">
+                                        <flux:heading level="2" id="{{ $group }}-heading" tabindex="-1" data-pagination-heading="{{ $records->getPageName() }}"
+                                            class="font-display text-2xl! font-extrabold! tracking-tight text-slate-950 @3xl/page:text-3xl!">
                                             {{ $group === 'bookings' ? __('Active bookings') : __('Booking history') }}
                                         </flux:heading>
                                         @foreach ($records as $booking)
@@ -92,7 +94,8 @@
                             @foreach (['quotes' => $quotes, 'quoteHistory' => $quoteHistory] as $group => $records)
                                 @if ($records->isNotEmpty() || $records->hasPages())
                                     <section wire:key="{{ $group }}" id="{{ $group }}-list" aria-labelledby="{{ $group }}-heading" class="grid gap-4">
-                                        <flux:heading level="2" id="{{ $group }}-heading" class="font-display text-2xl! font-extrabold! tracking-tight text-slate-950 @3xl/page:text-3xl!">
+                                        <flux:heading level="2" id="{{ $group }}-heading" tabindex="-1" data-pagination-heading="{{ $records->getPageName() }}"
+                                            class="font-display text-2xl! font-extrabold! tracking-tight text-slate-950 @3xl/page:text-3xl!">
                                             {{ $group === 'quotes' ? __('Active quotes') : __('Quote history') }}
                                         </flux:heading>
                                         @foreach ($records as $quote)
@@ -115,7 +118,8 @@
                             @foreach (['enquiries' => $enquiries, 'enquiryHistory' => $enquiryHistory] as $group => $records)
                                 @if ($records->isNotEmpty() || $records->hasPages())
                                     <section wire:key="{{ $group }}" id="{{ $group }}-list" aria-labelledby="{{ $group }}-heading" class="grid gap-4">
-                                        <flux:heading level="2" id="{{ $group }}-heading" class="font-display text-2xl! font-extrabold! tracking-tight text-slate-950 @3xl/page:text-3xl!">
+                                        <flux:heading level="2" id="{{ $group }}-heading" tabindex="-1" data-pagination-heading="{{ $records->getPageName() }}"
+                                            class="font-display text-2xl! font-extrabold! tracking-tight text-slate-950 @3xl/page:text-3xl!">
                                             {{ $group === 'enquiries' ? __('Active enquiries') : __('Enquiry history') }}
                                         </flux:heading>
                                         @foreach ($records as $enquiry)
@@ -137,3 +141,5 @@
         @endif
     </div>
 </div>
+
+@include('partials.pagination-focus')

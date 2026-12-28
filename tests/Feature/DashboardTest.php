@@ -8,7 +8,9 @@ use App\Models\BookingRequest;
 use App\Models\BookingStage;
 use App\Models\Enquiry;
 use App\Models\QuoteRequest;
+use App\Models\QuoteStage;
 use App\Models\User;
+use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Stripe\Checkout\Session;
@@ -66,6 +68,26 @@ test('quotes and enquiries show the original text, references and dates', functi
         ->assertSeeTextInOrder(['Active quotes', $quote->customerReference(), 'Flatpack assembly', '22 December 2026', 'A dining table',
             'Table dimensions', $enquiry->customerReference(), '22 December 2026', $quote->customerReference()])
         ->assertSee($enquiry->message)->assertDontSee($enquiry->message, false);
+});
+
+test('account actions identify their own records even when a quote links to a booking', function () {
+    $user = User::factory()->create();
+    $booking = BookingRequest::factory()->create(['user_id' => $user->id, 'status' => 'paid']);
+    $quote = QuoteRequest::factory()->create([
+        'user_id' => $user->id, 'stage' => QuoteStage::Booked, 'booking_request_id' => $booking->id,
+    ]);
+    $enquiry = Enquiry::factory()->create(['user_id' => $user->id]);
+
+    $page = HTMLDocument::createFromString($this->actingAs($user)->get(route('dashboard'))->assertOk()->content(), LIBXML_NOERROR);
+
+    foreach ([
+        route('booking', ['reference' => $booking->reference]) => $booking->customerReference(),
+        route('contact', ['booking' => $booking->reference]) => $booking->customerReference(),
+        route('quotes.show', $quote->reference) => $quote->customerReference(),
+        route('enquiries.show', $enquiry->reference) => $enquiry->customerReference(),
+    ] as $url => $reference) {
+        expect($page->querySelector('article a[href="'.$url.'"] .sr-only')->textContent)->toContain($reference);
+    }
 });
 
 test('account history and action links exclude other customers and guests even with a matching email', function () {
@@ -157,8 +179,14 @@ test('customers can page through older requests in each tab', function () {
     $user = User::factory()->create();
     $quotes = QuoteRequest::factory()->count(6)->create(['user_id' => $user->id]);
 
-    Livewire::actingAs($user)->test(Dashboard::class)
+    $dashboard = Livewire::actingAs($user)->test(Dashboard::class)
         ->assertDontSee($quotes->first()->customerReference())
         ->set('tab', 'quotes')->call('nextPage', 'quotes')
         ->assertSet('tab', 'quotes')->assertSee($quotes->first()->customerReference());
+
+    $page = HTMLDocument::createFromString($dashboard->html(), LIBXML_NOERROR);
+    $list = $page->getElementById('quotes-list');
+    expect($list->querySelector('h2[tabindex="-1"]')->getAttribute('data-pagination-heading'))->toBe('quotes');
+    expect($list->querySelector('button[aria-label="Previous"]:not([disabled])'))->not->toBeNull();
+    expect($list->querySelector('button[aria-label="Next"][disabled]'))->not->toBeNull();
 });

@@ -46,22 +46,24 @@
             @if ($stage === QuoteStage::Accepted)
                 <flux:button :href="route('booking', ['quote' => $quote->reference])" variant="primary"
                     class="min-h-12 rounded-xl! bg-sunshine! font-display text-base! font-extrabold! text-slate-950! hover:bg-yellow-300!">
-                    {{ __('Continue booking') }}
+                    {{ __('Continue booking') }} <span class="sr-only">{{ __('for :reference', ['reference' => $quote->customerReference()]) }}</span>
                 </flux:button>
             @elseif ($stage === QuoteStage::AwaitingVisitApproval && $quote->user_id)
                 <flux:button :href="route('dashboard')" variant="primary" class="min-h-12 rounded-xl! bg-royal! text-white!">
-                    {{ __('Review visit in My account') }}
+                    {{ __('Review visit in My account') }} <span class="sr-only">{{ __('for :reference', ['reference' => $quote->customerReference()]) }}</span>
                 </flux:button>
             @elseif ($showBooking)
                 <flux:button :href="route('booking', ['reference' => $booking->reference])" variant="primary"
                     class="min-h-12 rounded-xl! bg-royal! font-display text-base! font-extrabold! text-white! hover:bg-blue-800!">
                     {{ $stage === QuoteStage::AwaitingDeposit && $booking->payment_due_at?->isFuture() && ! $booking->awaitingManualDeposit() ? __('Pay deposit') : __('View booking') }}
+                    <span class="sr-only">{{ $booking->customerReference() }}</span>
                 </flux:button>
             @endif
             @unless ($detail)
                 <flux:button :href="route('quotes.show', $quote->reference)" variant="outline"
                     class="min-h-12 rounded-xl! border-royal! text-base! font-semibold! text-royal! hover:bg-blue-50!">
                     {{ $stage === QuoteStage::Response ? __('View and reply') : ($stage === QuoteStage::Provided ? __('Review quote') : __('View details')) }}
+                    <span class="sr-only">{{ __('for :reference', ['reference' => $quote->customerReference()]) }}</span>
                 </flux:button>
             @endunless
         </div>

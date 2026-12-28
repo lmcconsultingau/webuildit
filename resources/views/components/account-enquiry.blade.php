@@ -38,7 +38,7 @@
     @unless ($detail)
         <flux:button :href="route('enquiries.show', $enquiry->reference)" variant="outline"
             class="min-h-12 rounded-xl! border-royal! text-base! font-semibold! text-royal! hover:bg-blue-50!">
-            {{ __('View enquiry') }}
+            {{ __('View enquiry') }} <span class="sr-only">{{ $enquiry->customerReference() }}</span>
         </flux:button>
     @endunless
 </article>
