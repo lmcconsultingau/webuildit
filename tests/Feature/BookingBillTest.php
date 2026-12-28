@@ -7,6 +7,7 @@ use App\Models\BookingStage;
 use App\Models\User;
 use App\Notifications\BookingReceipt;
 use Database\Seeders\AdministrationSeeder;
+use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
@@ -227,6 +228,10 @@ test('a job without recorded time requires a labour decision before recording mo
         ->set('finalLabour', '4')->call('confirmLabour')->assertHasErrors('finalLabour')
         ->set('finalLabour', '75.01')->call('confirmLabour')->assertHasErrors('finalLabour')
         ->set('finalLabour', '65.5')->call('confirmLabour')->assertHasNoErrors()->assertSeeText(['$65.50', '$60.50']);
+    $page = HTMLDocument::createFromString($form->html(), LIBXML_NOERROR);
+    $summary = $page->querySelector('[role="group"][tabindex="-1"][aria-describedby]');
+    expect($page->getElementById($summary->getAttribute('aria-describedby'))->textContent)->toContain('Final total', '$80.50', 'Balance due', '$60.50');
+
     expect($booking->refresh()->final_labour_cents)->toBe(6550)->and($booking->final_paid_at)->toBeNull();
     $form->set('finalLabour', '80')->call('confirmLabour')->assertHasErrors('management');
 });

@@ -62,21 +62,24 @@
             @endif
         @endif
         @foreach ($options as $key => $label)
-            <flux:button wire:key="manage-{{ $key }}" wire:click="{{ in_array($key, BookingWork::IMMEDIATE, true) ? 'track' : 'begin' }}('{{ $key }}')"
+            <flux:button wire:key="manage-{{ $key }}" data-form-action="{{ $key }}"
+                wire:click="{{ in_array($key, BookingWork::IMMEDIATE, true) ? 'track' : 'begin' }}('{{ $key }}')"
                 @class([
                     'bg-sunshine! border-transparent! text-slate-950! hover:bg-yellow-300!' => $loop->first,
                     'border-royal! text-royal! hover:bg-blue-50!' => ! $loop->first,
                 ])>{{ $label }}</flux:button>
         @endforeach
     @elseif (isset($options[$action]))
-        <form wire:submit="save" wire:key="management-{{ $action }}" class="grid min-w-0 grid-cols-1 gap-4 border-t border-blue-200 pt-4 [&_[data-flux-control]:not([data-flux-checkbox])]:min-h-11 [&_[data-flux-checkbox]]:mt-0 [&_[data-flux-checkbox]]:self-center [&_[data-flux-checkbox]+[data-flux-label]]:min-h-11">
-            <h3 class="font-display text-xl font-extrabold">{{ $options[$action] }}</h3>
+        <form wire:submit="save" wire:key="management-{{ $action }}"
+            class="grid min-w-0 grid-cols-1 gap-4 border-t border-blue-200 pt-4 [&_[data-flux-control]:not([data-flux-checkbox])]:min-h-11 [&_[data-flux-checkbox]]:mt-0 [&_[data-flux-checkbox]]:self-center [&_[data-flux-checkbox]+[data-flux-label]]:min-h-11">
+            <h3 tabindex="-1" x-init="$nextTick(() => $el.focus())" class="font-display text-xl font-extrabold">{{ $options[$action] }}</h3>
             @if (in_array($action, ['start', 'resume'], true))
                 <flux:callout variant="warning" icon="exclamation-triangle" role="alert"
                     :heading="$workWarning['heading']" :text="$workWarning['text']" />
                 <p>{{ __('Only part of this job fits. Pause or finish work by the time shown. The timer is still stopped.') }}</p>
             @elseif ($action === 'switchDeposit')
-                <flux:select wire:model="newDepositMethod" :label="__('How will the customer pay the deposit?')" :placeholder="__('Choose a payment method')" required>
+                <flux:select wire:model="newDepositMethod" :label="__('How will the customer pay the deposit?')" :placeholder="__('Choose a payment method')" required
+                    error:id="new-deposit-method-error" aria-describedby="new-deposit-method-error">
                     <flux:select.option value="cash">{{ __('Cash') }}</flux:select.option>
                     <flux:select.option value="payid">{{ __('PayID outside Stripe') }}</flux:select.option>
                 </flux:select>
@@ -85,16 +88,14 @@
                     'amount' => BookingRequest::DEPOSIT, 'time' => $booking->payment_due_at->timezone('Australia/Melbourne')->format('g:i a'),
                 ]) }}</p>
             @elseif ($action === 'confirmCash')
-                <flux:checkbox wire:model="depositVerified" :label="__('I received the $20 cash deposit for this booking.')" />
-                <flux:error name="depositVerified" />
+                <x-confirmation-checkbox wire:model="depositVerified" :label="__('I received the $20 cash deposit for this booking.')" />
             @elseif ($action === 'confirmPayId')
                 <p>{{ __('Match the $:amount transfer to booking :reference before confirming the visit.', ['amount' => BookingRequest::DEPOSIT, 'reference' => $booking->customerReference()]) }}</p>
-                <flux:checkbox wire:model="depositVerified" :label="__('I checked our bank account and verified the $20 PayID deposit.')" />
-                <flux:error name="depositVerified" />
+                <x-confirmation-checkbox wire:model="depositVerified" :label="__('I checked our bank account and verified the $20 PayID deposit.')" />
             @elseif ($action === 'extend')
-                <flux:input type="number" min="1" max="1440" wire:model.live.blur="extraMinutes" :label="__('Extra minutes')" required />
-                <flux:checkbox wire:model="customerApproved" :label="__('The customer has approved this extra time.')" />
-                <flux:error name="customerApproved" />
+                <flux:input type="number" min="1" max="1440" wire:model.live.blur="extraMinutes" :label="__('Extra minutes')" required
+                    error:id="extra-minutes-error" aria-describedby="extra-minutes-error" />
+                <x-confirmation-checkbox wire:model="customerApproved" :label="__('The customer has approved this extra time.')" />
                 <p class="text-sm">{{ $booking->stage === BookingStage::OnHold
                     ? __('The timer will stay paused until you resume work.')
                     : __('If the timer has reached its limit, it will restart now. Time spent waiting for approval won’t be counted.') }}</p>
@@ -102,10 +103,12 @@
                 <p>{{ __('Confirm when you’ve finished cleanup and paperwork. This stops the timer and moves the visit to final payment.') }}</p>
             @elseif ($action === 'noShow')
                 <p>{{ __('Record what happened when you arrived. This moves the booking to History. We’ll keep the $:amount deposit and charge nothing else.', ['amount' => BookingRequest::DEPOSIT]) }}</p>
-                <flux:textarea wire:model="reason" :label="__('Private note')" rows="3" maxlength="1000" required />
+                <flux:textarea wire:model="reason" :label="__('Private note')" rows="3" maxlength="1000" required
+                    error:id="reason-error" aria-describedby="reason-error" />
             @elseif ($action === 'correctNoShow')
                 <p>{{ __('This visit will no longer count as missed. The original note stays in the booking history.') }}</p>
-                <flux:select wire:model.live="correction" :label="__('What should happen to the visit?')" :placeholder="__('Choose an option')" required>
+                <flux:select wire:model.live="correction" :label="__('What should happen to the visit?')" :placeholder="__('Choose an option')" required
+                    error:id="correction-error" aria-describedby="correction-error">
                     @if ($canRestore)
                         <flux:select.option value="restore">{{ __('Restore the original visit') }}</flux:select.option>
                     @endif
@@ -117,15 +120,16 @@
                 @elseif ($correction === 'restore')
                     <p>{{ __('We’ll check there’s still time for the full job. The deposit stays with the booking. Start the timer when you begin work.') }}</p>
                 @endif
-                <flux:textarea wire:model="reason" :label="__('Reason for correction (private)')" rows="3" maxlength="1000" required />
+                <flux:textarea wire:model="reason" :label="__('Reason for correction (private)')" rows="3" maxlength="1000" required
+                    error:id="reason-error" aria-describedby="reason-error" />
                 <p class="text-sm">{{ filled($booking->details['email'] ?? null)
                     ? __('We’ll email the customer to confirm the correction.')
                     : __('There’s no email address on file. Please let the customer know directly.') }}</p>
             @elseif ($action === 'requestMove')
                 <p>{{ __('This releases the appointment immediately and uses the customer’s one change. Their $20 deposit carries over.') }}</p>
                 @include('livewire.approval-fields', ['approvalMethods' => $rescheduleMethods])
-                <flux:checkbox wire:model="approvalConfirmed" :label="__('The customer agreed to release their appointment.')" />
-                <flux:error name="approvalConfirmed" />
+                <x-confirmation-checkbox wire:model="approvalConfirmed" :reset-on="['approvalMethod']"
+                    :label="__('The customer agreed to release their appointment.')" />
             @endif
             @if ($action === 'confirmMove' || ($action === 'correctNoShow' && $correction === 'move'))
                 @if ($booking->stage === BookingStage::Confirmed)
@@ -135,23 +139,31 @@
                     ? __('The $20 deposit carries over to the new time.')
                     : __('The $20 deposit carries over to the new time. No email will be sent.') }}</p>
                 <p class="text-sm">{{ __('If the visit starts in less than four hours, allow 30 minutes to get ready, plus travel time.') }}</p>
-                <flux:input type="datetime-local" wire:model.live.blur="visit" :label="__('New appointment in Melbourne time')" required />
+                <flux:input type="datetime-local" wire:model.live.blur="visit" :label="__('New appointment in Melbourne time')" required
+                    error:id="visit-error" aria-describedby="visit-error" />
                 @include('livewire.approval-fields', ['approvalMethods' => $rescheduleMethods])
-                <flux:checkbox wire:model="approvalConfirmed" :label="__('The customer agreed to this new time.')" />
-                <flux:error name="approvalConfirmed" />
+                <x-confirmation-checkbox wire:model="approvalConfirmed" :reset-on="['visit', 'approvalMethod']"
+                    :label="__('The customer agreed to this new time.')" />
             @elseif ($action === 'approve' || $action === 'move')
-                <flux:input type="datetime-local" wire:model="visit" :label="__('Appointment in Melbourne time')" required />
+                <flux:input type="datetime-local" wire:model="visit" :label="__('Appointment in Melbourne time')" required
+                    error:id="visit-error" aria-describedby="visit-error" />
                 @if ($action === 'approve')
-                    <flux:select wire:model.live.number="minutes" :label="__('Duration')">
+                    <flux:select wire:model.live.number="minutes" :label="__('Duration')"
+                        error:id="minutes-error" aria-describedby="minutes-error">
                         @for ($duration = 60; $duration <= 600; $duration += 30)
                             <flux:select.option :value="$duration">{{ BookingRequest::durationFor($duration) }}</flux:select.option>
                         @endfor
                     </flux:select>
-                    <flux:input type="number" min="0" wire:model.live.blur="labour" :label="__('Labour ($)')" required />
-                    <flux:input type="number" min="0" wire:model.live.blur="travel" :label="__('Travel ($)')" required />
-                    @if ($labour !== null && $travel !== null)
-                        <p class="flex justify-between font-bold">{{ __('Estimated total') }} <span>{{ '$'.($labour + $travel) }}</span></p>
-                    @endif
+                    <flux:input type="number" min="0" wire:model.live.blur="labour" :label="__('Labour ($)')" required
+                        error:id="labour-error" aria-describedby="labour-error" />
+                    <flux:input type="number" min="0" wire:model.live.blur="travel" :label="__('Travel ($)')" required
+                        error:id="travel-error" aria-describedby="travel-error" />
+                    @php($hasTotal = $labour !== null && $travel !== null)
+                    <p role="status" aria-atomic="true" @class(['flex justify-between font-bold', 'sr-only' => ! $hasTotal])>
+                        @if ($hasTotal)
+                            {{ __('Estimated total') }} <span>{{ '$'.($labour + $travel) }}</span>
+                        @endif
+                    </p>
                 @elseif ($booking->customerRescheduling())
                     <p>{{ __('We’ll hold the new time for up to four working hours, allowing time to prepare and drive. If the customer doesn’t reply, we’ll cancel the visit and refund $20.') }}</p>
                 @else
@@ -164,39 +176,53 @@
                     @else
                         <p class="text-sm">{{ __('For urgent changes, set the reply deadline early enough to allow 30 minutes to get ready and time to drive.') }}</p>
                     @endif
-                    <flux:input type="datetime-local" wire:model="deadline" :label="__('Custom deadline (optional)')" />
+                    <flux:input type="datetime-local" wire:model="deadline" :label="__('Custom deadline (optional)')"
+                        error:id="deadline-error" aria-describedby="deadline-error" />
                 @endunless
             @elseif ($action === 'edit')
                 <p>{{ __('Changes apply to this booking only.') }}</p>
-                <flux:input wire:model="contact.firstName" :label="__('First name')" required />
-                <flux:input wire:model="contact.lastName" :label="__('Last name')" required />
-                <flux:input type="tel" wire:model="contact.mobile" :label="__('Mobile')" required />
+                <flux:input wire:model="contact.firstName" :label="__('First name')" required
+                    error:id="first-name-error" aria-describedby="first-name-error" />
+                <flux:input wire:model="contact.lastName" :label="__('Last name')" required
+                    error:id="last-name-error" aria-describedby="last-name-error" />
+                <flux:input type="tel" wire:model="contact.mobile" :label="__('Mobile')" required
+                    error:id="mobile-error" aria-describedby="mobile-error" />
                 @php($emailRequired = ! $booking->isAssisted())
-                <flux:input type="email" wire:model="contact.email" :label="$emailRequired ? __('Email') : __('Email (optional)')" :required="$emailRequired" />
+                <flux:input type="email" wire:model="contact.email" :label="$emailRequired ? __('Email') : __('Email (optional)')" :required="$emailRequired"
+                    error:id="email-error" aria-describedby="email-error" />
                 @if ($booking->canEditAddress())
-                    <flux:input wire:model.live.blur="address" :label="__('Address')" required />
-                    @if ($address !== $job['address'])
+                    <flux:input wire:model.live.blur="address" :label="__('Address')" required
+                        error:id="address-error" aria-describedby="address-error" />
+                    <div x-cloak x-bind:hidden="$wire.address === @js($job['address'])" class="grid min-w-0 grid-cols-1 gap-4">
                         <flux:button type="button" icon="map" wire:click="checkTravel">{{ __('Check travel') }}</flux:button>
-                        @if ($checkedAddress === $address)
-                            <p>{{ $calculatedTravel === null ? __('Enter a custom travel fee. We couldn’t confirm a standard fee for this address.') : __('Calculated travel charge is $:amount.', ['amount' => $calculatedTravel]) }}</p>
-                            <flux:input type="number" min="0" wire:model.live.blur="travel" :label="__('Travel ($)')" />
-                            @if ($travel !== $booking->travel_fee)
-                                <flux:checkbox wire:model="confirmPrice" :label="__('I confirm the new travel charge.')" />
-                                <flux:error name="confirmPrice" />
+                        <p id="travel-hint" role="status" aria-atomic="true" @class(['sr-only' => $checkedAddress !== $address])>
+                            @if ($checkedAddress === $address)
+                                {{ $calculatedTravel === null ? __('Enter a custom travel fee. We couldn’t confirm a standard fee for this address.') : __('Calculated travel charge is $:amount.', ['amount' => $calculatedTravel]) }}
                             @endif
+                        </p>
+                        @if ($checkedAddress === $address)
+                            <flux:input type="number" min="0" wire:model.number.live.blur="travel" :label="__('Travel ($)')"
+                                error:id="travel-error" aria-describedby="travel-hint travel-error" />
+                            <div x-cloak x-bind:hidden="$wire.travel === @js($booking->travel_fee)">
+                                <x-confirmation-checkbox wire:model="confirmPrice" :reset-on="['travel', 'address']"
+                                    :label="__('I confirm the new travel charge.')" />
+                            </div>
                         @endif
-                    @endif
+                    </div>
                 @else
                     <flux:input readonly :value="$job['address']" :label="__('Confirmed address')"
                         :description="__('Different address? Cancel this visit at the customer’s request and create a new booking. The usual cancellation and deposit rules apply.')" />
                 @endif
-                <flux:checkbox.group wire:model="services" :label="__('Services')">
+                <flux:checkbox.group wire:model="services" :label="__('Services')" error:id="services-error" aria-describedby="services-error">
                     <flux:checkbox value="flatpack" :label="__('Flatpack assembly')" />
                     <flux:checkbox value="setup" :label="__('Product setup')" />
                 </flux:checkbox.group>
-                <flux:textarea rows="4" wire:model="description" :label="__('Job description')" required />
-                <flux:textarea rows="3" wire:model="accessNotes" :label="__('Parking and access')" />
-                <flux:textarea rows="3" wire:model="links" :label="__('Product links, one per line')" />
+                <flux:textarea rows="4" wire:model="description" :label="__('Job description')" required
+                    error:id="description-error" aria-describedby="description-error" />
+                <flux:textarea rows="3" wire:model="accessNotes" :label="__('Parking and access')"
+                    error:id="access-notes-error" aria-describedby="access-notes-error" />
+                <flux:textarea rows="3" wire:model="links" :label="__('Product links, one per line')"
+                    error:id="links-error" aria-describedby="links-error" />
             @elseif ($action === 'ask')
                 <p>{{ __('No time will be held. We’ll send one reminder after three days and close the request after seven days without a reply.') }}</p>
             @elseif ($action === 'decline')
@@ -207,20 +233,30 @@
                         'date' => $booking->change_requested_at->timezone('Australia/Melbourne')->format('j M Y, g:i a'),
                     ]) }}</p>
                 @elseif ($booking->stage !== BookingStage::RescheduleRequested)
-                    <flux:select wire:model.live="cancellationBy" :label="__('Who requested the cancellation?')" :placeholder="__('Choose an option')" required>
+                    <flux:select wire:model.live="cancellationBy" :label="__('Who requested the cancellation?')" :placeholder="__('Choose an option')" required
+                        error:id="cancellation-by-error" aria-describedby="cancellation-by-error">
                         <flux:select.option value="customer">{{ __('Customer') }}</flux:select.option>
                         <flux:select.option value="business">{{ __('We Build It') }}</flux:select.option>
                     </flux:select>
-                    @if ($cancellationBy === 'customer')
-                        <flux:input type="datetime-local" wire:model.live.blur="contactedAt" :label="__('When did the customer ask to cancel? (Melbourne time)')" required />
-                    @endif
+                    <div x-cloak x-bind:hidden="$wire.cancellationBy !== 'customer'">
+                        <flux:input type="datetime-local" wire:model.live.blur="contactedAt" :label="__('When did the customer ask to cancel? (Melbourne time)')" required
+                            x-bind:disabled="$wire.cancellationBy !== 'customer'"
+                            x-effect="if ($wire.suggestedRefund === null) $nextTick(() => {
+                                if (document.activeElement === document.body && $el.matches('[aria-invalid=true]')) $el.focus()
+                            })"
+                            error:id="contacted-at-error" aria-describedby="contacted-at-error" />
+                    </div>
                 @endif
                 @if ($suggestedRefund !== null)
-                    <p role="status">{{ __('Based on the notice given, the refund is $:amount.', ['amount' => $suggestedRefund]) }}</p>
-                    <flux:input type="number" min="0" max="20" wire:model.live.blur="refund" :label="__('Refund ($)')" required />
-                    @if ($refund !== $suggestedRefund)
-                        <flux:textarea wire:model="reason" :label="__('Reason for override (private)')" rows="2" required />
-                    @endif
+                    <div x-cloak x-bind:hidden="$wire.cancellationBy !== 'customer'" class="grid min-w-0 grid-cols-1 gap-4">
+                        <p role="status">{{ __('Based on the notice given, the refund is $:amount.', ['amount' => $suggestedRefund]) }}</p>
+                        <flux:input type="number" min="0" max="20" wire:model.number.live.blur="refund" :label="__('Refund ($)')" required
+                            error:id="refund-error" aria-describedby="refund-error" />
+                        <div x-cloak x-bind:hidden="$wire.refund === $wire.suggestedRefund">
+                            <flux:textarea wire:model="reason" :label="__('Reason for override (private)')" rows="2"
+                                x-bind:required="$wire.refund !== $wire.suggestedRefund" error:id="reason-error" aria-describedby="reason-error" />
+                        </div>
+                    </div>
                 @elseif ($cancellationBy === 'business')
                     <p>{{ __('This will release the appointment and refund the full $20 deposit.') }}</p>
                 @endif
@@ -233,8 +269,11 @@
             @elseif ($action === 'keep')
                 <p>{{ __('The original appointment will remain confirmed.') }}</p>
             @endif
-            @if (in_array($action, ['move', 'decline', 'ask', 'keep'], true) || ($action === 'cancel' && $cancellationBy))
-                <flux:textarea wire:model="message" rows="5" :label="__('Message to customer')" required />
+            @if (in_array($action, ['move', 'decline', 'ask', 'keep', 'cancel'], true))
+                <div @if ($action === 'cancel') x-cloak x-bind:hidden="!$wire.cancellationBy" @endif>
+                    <flux:textarea wire:model="message" rows="5" :label="__('Message to customer')" required
+                        error:id="message-error" aria-describedby="message-error" />
+                </div>
             @endif
             <flux:error name="schedule" />
             <flux:button type="submit" variant="primary" :disabled="($action === 'cancel' && $cancellationBy !== 'business' && $suggestedRefund === null) || ($action === 'correctNoShow' && ! $correction)" class="bg-sunshine! text-slate-950! hover:bg-yellow-300!">

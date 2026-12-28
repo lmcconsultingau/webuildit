@@ -20,7 +20,8 @@
     };
 @endphp
 
-<div class="grid grid-cols-1 gap-6 [--color-accent:var(--color-royal)] [--color-accent-content:var(--color-royal)]">
+<div class="grid grid-cols-1 gap-6 [--color-accent:var(--color-royal)] [--color-accent-content:var(--color-royal)]"
+    x-on:work-updated="$nextTick(() => ($el.querySelector('#confirmed-bill') ?? $el.querySelector('#work-timer') ?? $refs.bookingStatus).focus())">
     @if ($receipt = BookingBill::receiptFor($booking))
         <x-booking-receipt :$booking :bill="$receipt" />
     @endif
@@ -33,15 +34,13 @@
         </flux:heading>
     </header>
 
-    @if (session('booking.managed'))
-        <flux:callout variant="success" :heading="session('booking.managed')" />
-    @endif
+    <x-success-message :message="session('booking.managed')" />
     <div class="grid grid-cols-1 items-start gap-5 @3xl/page:grid-cols-[minmax(0,3fr)_minmax(18rem,2fr)] @3xl/page:gap-6 [&_[data-flux-card]]:rounded-2xl [&_[data-flux-card]]:p-5 @3xl/page:[&_[data-flux-card]]:p-6 [&_h2]:font-display [&_h2]:text-2xl! [&_h2]:font-extrabold! [&_h2]:tracking-tight [&_h2]:text-slate-950">
         <div class="contents @3xl/page:col-start-2 @3xl/page:row-start-1 @3xl/page:grid @3xl/page:grid-cols-1 @3xl/page:gap-6">
             <flux:card class="grid gap-3 border-blue-200! bg-blue-50!">
-                <flux:heading level="2">{{ __('Booking status') }}</flux:heading>
-                <div class="flex flex-wrap items-center gap-2">
-                    <flux:badge :color="$booking->stage->badgeColour()">{{ $booking->stage->label() }}</flux:badge>
+                <flux:heading level="2" id="booking-status-heading">{{ __('Booking status') }}</flux:heading>
+                <div x-ref="bookingStatus" role="group" tabindex="-1" aria-labelledby="booking-status-heading booking-stage" class="flex flex-wrap items-center gap-2">
+                    <flux:badge id="booking-stage" :color="$booking->stage->badgeColour()">{{ $booking->stage->label() }}</flux:badge>
                     @if ($unpaidDeposit)
                         <flux:badge :color="$booking->status === 'pending' ? 'amber' : 'zinc'">{{ __('Deposit unpaid') }}</flux:badge>
                     @endif
@@ -64,10 +63,13 @@
                 @include('livewire.booking-management')
             </flux:card>
 
-            <flux:card @class(['grid gap-4', 'order-last' => $booking->stage !== BookingStage::AwaitingFinalPayment])>
-                <flux:heading level="2">{{ __('Pricing and payment') }}</flux:heading>
+            <flux:card @class(['grid gap-4', 'order-last' => $booking->stage !== BookingStage::AwaitingFinalPayment])
+                x-init="$watch('$wire.editingPaymentEmail', editing => $nextTick(() => (editing ? $refs.paymentEmail : $refs.editPaymentEmail)?.focus()))">
+                <flux:heading level="2" id="pricing-heading">{{ __('Pricing and payment') }}</flux:heading>
                 @if ($bill)
-                    <x-booking-bill :$booking :$bill />
+                    <div id="confirmed-bill" role="group" tabindex="-1" aria-labelledby="pricing-heading" aria-describedby="final-bill">
+                        <x-booking-bill :$booking :$bill id="final-bill" />
+                    </div>
                 @elseif ($booking->stage === BookingStage::NoShow)
                     <p class="flex justify-between gap-3">{{ __('Deposit retained') }} <strong>{{ '$'.BookingRequest::DEPOSIT }}</strong></p>
                     <p>{{ $booking->paymentLabel() }}</p>
@@ -243,3 +245,6 @@
         </div>
     </div>
 </div>
+
+@include('partials.form-error-focus')
+@include('partials.return-action-focus', ['cancelMethod' => 'begin'])

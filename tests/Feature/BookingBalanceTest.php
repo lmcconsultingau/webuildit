@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Notifications\BookingDecision;
 use App\Notifications\BookingReceipt;
 use Database\Seeders\AdministrationSeeder;
+use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
@@ -108,6 +109,10 @@ test('saving an assisted payment email leaves the booking private and sends a li
         ->set('paymentEmail', '  sam@example.test  ')->call('savePaymentEmail')->assertHasNoErrors()
         ->assertSeeText(['sam@example.test', 'Email payment link'])->assertDontSeeText('Save email');
 
+    $document = HTMLDocument::createFromString($page->html(), LIBXML_NOERROR);
+    $confirmation = $document->querySelector('[role="status"][tabindex="-1"]');
+    expect($document->getElementById($confirmation->getAttribute('aria-labelledby'))->textContent)->toContain('sam@example.test');
+
     expect($visit->refresh()->details)->toBe([...$details, 'email' => 'sam@example.test'])
         ->and($visit->user_id)->toBeNull()->and($visit->final_checkout_id)->toBeNull()
         ->and($visit->activity[0]['actor'])->toBe($admin->name)
@@ -127,11 +132,18 @@ test('an assisted cash payment can email the receipt without Stripe or linking a
     config(['services.stripe.key' => null, 'services.stripe.secret' => null]);
     $visit = assistedBalanceWithoutEmail();
     $customer = User::factory()->create();
-    Livewire::actingAs(User::factory()->create()->assignRole('administrator'))
+    $form = Livewire::actingAs(User::factory()->create()->assignRole('administrator'))
         ->test(AdministrationBookingDetails::class, ['booking' => $visit])
         ->set('finalMethod', 'cash')->set('paymentReceived', true)
-        ->set('paymentEmail', $customer->email)->call('recordPayment')->assertHasErrors('paymentEmail')
-        ->call('savePaymentEmail')->assertHasNoErrors()->assertDontSeeText('Email payment link')
+        ->set('paymentEmail', $customer->email)->call('recordPayment')->assertHasErrors('paymentEmail');
+
+    $page = HTMLDocument::createFromString($form->html(), LIBXML_NOERROR);
+    $email = $page->querySelector('input[name="paymentEmail"]');
+    $descriptions = collect(explode(' ', $email->getAttribute('aria-describedby')))
+        ->map(fn (string $id): string => trim($page->getElementById($id)->textContent));
+    expect($descriptions->all())->toContain('Save an address to email the receipt when you complete the booking.', 'Save the email address or clear it before completing the booking.');
+
+    $form->call('savePaymentEmail')->assertHasNoErrors()->assertDontSeeText('Email payment link')
         ->call('recordPayment')->assertHasNoErrors()->assertRedirect();
 
     expect($visit->refresh()->user_id)->toBeNull()->and($visit->final_payment_method)->toBe('cash');

@@ -291,6 +291,8 @@ class AdministrationBookingDetails extends Component
         $this->workWarning = $holds->workWarning($this->booking);
         $this->reset('action', 'reason', 'extraMinutes', 'customerApproved');
         $this->resetValidation();
+
+        $this->dispatch('work-updated')->self();
     }
 
     public function confirmLabour(): void

@@ -40,15 +40,17 @@ function workPage(BookingRequest $booking): Testable
 
 test('only work counts across travel, reloads, pauses and finishing a visit', function () {
     $booking = timedAppointment();
-    $page = workPage($booking)->call('track', 'depart')->assertHasNoErrors()->assertSeeText('On the way')->assertDontSeeText('Work timer');
+    $page = workPage($booking)->call('track', 'depart')->assertHasNoErrors()->assertDispatched('work-updated')
+        ->assertSeeText('On the way')->assertDontSeeText('Work timer');
     $this->travel(20)->minutes();
-    $page->call('track', 'start')->assertHasNoErrors()->assertSeeText('Work timer');
+    $page->call('track', 'start')->assertHasNoErrors()->assertDispatched('work-updated')->assertSeeText('Work timer');
     $this->travel(730)->seconds();
-    workPage($booking)->assertSeeText('00:12:10')->call('track', 'pause')->assertHasNoErrors()->assertSeeText('Resume work');
+    workPage($booking)->assertSeeText('00:12:10')->call('track', 'pause')->assertHasNoErrors()->assertDispatched('work-updated')->assertSeeText('Resume work');
     $this->travel(30)->minutes();
-    $page = workPage($booking)->assertSeeText('00:12:10')->call('track', 'resume')->assertHasNoErrors();
+    $page = workPage($booking)->assertSeeText('00:12:10')->call('track', 'resume')->assertHasNoErrors()->assertDispatched('work-updated');
     $this->travel(620)->seconds();
     $page->call('begin', 'finish')->assertSeeText('Confirm finish')->call('save')->assertHasNoErrors()
+        ->assertDispatched('work-updated')
         ->assertSeeText(['Awaiting final payment', '00:22:30', 'Outstanding balance'])->assertDontSeeText('Resume work')
         ->assertSeeTextInOrder(['Booking activity', 'Work finished', 'Work resumed', 'Work paused', 'Work started', 'On the way']);
 
@@ -93,9 +95,9 @@ test('only explicitly approved minutes can extend a visit and waiting for approv
     $this->travel(75)->minutes();
     $page = workPage($booking)->assertSeeText('01:00:00')->call('begin', 'extend')
         ->set('extraMinutes', 0)->call('save')->assertHasErrors(['extraMinutes', 'customerApproved'])
-        ->set('extraMinutes', 10)->call('save')->assertHasErrors('customerApproved');
+        ->set('extraMinutes', 10)->call('save')->assertHasErrors('customerApproved')->assertNotDispatched('work-updated');
     expect($booking->refresh()->extra_minutes)->toBe(0);
-    $page->set('customerApproved', true)->call('save')->assertHasNoErrors()->assertSeeText('10 extra minutes approved');
+    $page->set('customerApproved', true)->call('save')->assertHasNoErrors()->assertDispatched('work-updated')->assertSeeText('10 extra minutes approved');
     $this->travel(5)->minutes();
     expect(BookingWork::elapsed($booking->refresh(), CarbonImmutable::now()))->toBe(3900);
     $this->travel(10)->minutes();
@@ -153,7 +155,7 @@ test('blocked time and closing prevent a timer from starting or resuming', funct
 test('a revised finish time needs fresh acknowledgement and an elapsed deadline prevents starting', function () {
     $visit = timedAppointment();
     $next = BookingRequest::factory()->create(['status' => 'paid', 'minutes' => 60, 'starts_at' => now()->addMinutes(45)]);
-    $page = workPage($visit)->call('track', 'start')->assertSeeText('Finish by 11:45 am')
+    $page = workPage($visit)->call('track', 'start')->assertSeeText('Finish by 11:45 am')->assertNotDispatched('work-updated')
         ->call('begin', '')->assertDontSeeText('I understand. Start work')
         ->call('track', 'start')->call('track', 'start')->assertSeeText('I understand. Start work');
     expect($visit->refresh()->work_running_since)->toBeNull();
@@ -459,8 +461,8 @@ test('a no show needs a private reason and cannot be recorded before the appoint
     $booking->update(['starts_at' => now()->addMinutes(15)]);
     workPage($booking)->assertDontSeeText('Record a no show')->call('begin', 'noShow')->assertHasErrors('management');
     $this->travel(15)->minutes();
-    workPage($booking)->call('begin', 'noShow')->call('save')->assertHasErrors('reason')
-        ->set('reason', 'No response at the door')->call('save')->assertHasNoErrors()->assertSeeText('No show');
+    workPage($booking)->call('begin', 'noShow')->call('save')->assertHasErrors('reason')->assertNotDispatched('work-updated')
+        ->set('reason', 'No response at the door')->call('save')->assertHasNoErrors()->assertDispatched('work-updated')->assertSeeText('No show');
     expect($booking->refresh()->stage)->toBe(BookingStage::NoShow)->and($booking->status)->toBe('paid')
         ->and($booking->refund_amount)->toBeNull()->and($booking->worked_seconds)->toBe(0);
     expect($booking->activity[0]['message'])->toBe('No response at the door');

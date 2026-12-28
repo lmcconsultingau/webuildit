@@ -4,6 +4,7 @@
 @endphp
 
 <div wire:key="timer-{{ $booking->managementVersion() }}" class="grid gap-2 rounded-xl border border-blue-200 bg-white p-4"
+    id="work-timer" role="group" tabindex="-1" aria-labelledby="work-timer-heading booking-stage" aria-describedby="work-duration"
     x-data="{
         seconds: {{ $elapsed }},
         limit: {{ $limit }},
@@ -23,7 +24,7 @@
                 .map(value => String(value).padStart(2, '0')).join(':')
         }
     }">
-    <h3 class="flex items-center gap-2 font-bold">
+    <h3 id="work-timer-heading" class="flex items-center gap-2 font-bold">
         <flux:icon.clock class="size-5 shrink-0 text-royal" />
         {{ $finished ? __('Time worked') : __('Work timer') }}
     </h3>
@@ -34,7 +35,7 @@
     <p role="timer" aria-label="{{ __('Time worked') }}" class="font-display text-3xl font-extrabold text-royal tabular-nums" x-text="format(seconds)">
         {{ sprintf('%02d:%02d:%02d', intdiv($elapsed, 3600), intdiv($elapsed, 60) % 60, $elapsed % 60) }}
     </p>
-    <p class="text-sm text-slate-700">
+    <p id="work-duration" class="text-sm text-slate-700">
         {{ __(':minutes minutes booked', ['minutes' => $booking->minutes]) }}
         @if ($booking->extra_minutes)
             <br>{{ trans_choice('1 extra minute approved|:count extra minutes approved', $booking->extra_minutes) }}

@@ -19,6 +19,7 @@ use App\Notifications\BookingUpdate;
 use App\Notifications\EnquiryReceived;
 use Carbon\CarbonImmutable;
 use Database\Seeders\AdministrationSeeder;
+use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\AnonymousNotifiable;
@@ -62,6 +63,18 @@ function visitAvailable(CarbonImmutable $date): bool
 {
     return app(BookingHolds::class)->available(['visit' => $date->timezone('Australia/Melbourne')], 60, 'Geelong', false) !== [];
 }
+
+test('the offer announces the complete estimate once both prices are available', function () {
+    $form = manageVisit(BookingRequest::factory()->create(), 'approve');
+    $estimate = fn () => HTMLDocument::createFromString($form->html(), LIBXML_NOERROR)
+        ->querySelector('form p[role="status"][aria-atomic="true"]');
+
+    expect(trim($estimate()->textContent))->toBeEmpty();
+    $form->set('travel', 0);
+    expect(trim($estimate()->textContent))->toBe('Estimated total $60');
+    $form->set('minutes', 90);
+    expect(trim($estimate()->textContent))->toBe('Estimated total $85');
+});
 
 test('sending an offer reserves the time and accepting converts it to a single deposit window', function () {
     $this->fakeStripeCheckout();
@@ -175,7 +188,9 @@ test('a private reply adds product links and photos to the original job and retu
     auth()->logout();
     $this->get($visit->accessUrl())->assertRedirect();
     $this->get(route('bookings.show', $visit->reference))->assertOk()->assertSeeText('Please send a photo.');
-    Livewire::test(BookingResponse::class, ['booking' => $visit])->set('message', 'Here it is.')
+    Livewire::test(BookingResponse::class, ['booking' => $visit])
+        ->call('reply')->assertHasErrors(['message' => 'required'])->assertSeeText('Enter your reply.')
+        ->set('message', 'Here it is.')
         ->set('productLinks.0', 'https://example.com/item')->set('photos', [UploadedFile::fake()->image('desk.jpg')])
         ->call('reply')->assertHasNoErrors()->assertRedirect();
     expect($visit->refresh()->stage)->toBe(BookingStage::AwaitingReview)
@@ -526,8 +541,14 @@ test('staff can release a customer’s appointment by phone and confirm the agre
     $visit = paidAppointment('cash');
     $visit->update(['details' => [...$visit->details, 'email' => ''], 'job' => [...$visit->job, 'assisted' => true]]);
     $original = $visit->starts_at;
-    manageVisit($visit, 'requestMove')->call('save')->assertHasErrors(['approvalMethod', 'approvalConfirmed'])
-        ->set('approvalMethod', 'phone')->set('approvalConfirmed', true)->call('save')->assertHasNoErrors();
+    $form = manageVisit($visit, 'requestMove')->call('save')->assertHasErrors(['approvalMethod', 'approvalConfirmed']);
+    $page = HTMLDocument::createFromString($form->html(), LIBXML_NOERROR);
+    $checkbox = $page->querySelector('ui-checkbox[wire\\:model="approvalConfirmed"]');
+    $message = 'Confirm the customer agreed to release the appointment.';
+    expect(trim($page->getElementById($checkbox->getAttribute('aria-describedby'))->textContent))->toBe($message)
+        ->and(substr_count($page->body->textContent, $message))->toBe(1);
+
+    $form->set('approvalMethod', 'phone')->set('approvalConfirmed', true)->call('save')->assertHasNoErrors();
     expect(visitAvailable($original))->toBeTrue()->and($visit->refresh()->customerRescheduling())->toBeTrue()
         ->and($visit->activity[0]['actor'])->toBe(auth()->user()->name);
     manageVisit($visit, 'confirmMove')->set('visit', '2027-01-08T11:00')
@@ -1030,7 +1051,9 @@ test('a customer cancellation entered later uses the time they contacted us in M
 
 test('a cancellation requires an initiator and a valid customer contact time', function () {
     $visit = paidAppointment();
-    $form = manageVisit($visit, 'cancel')->set('message', 'Cancellation')
+    $form = manageVisit($visit, 'cancel')
+        ->assertSeeHtmlInOrder(['name="cancellationBy"', 'name="contactedAt"', 'name="message"', 'Confirm cancellation'])
+        ->set('message', 'Cancellation')
         ->call('save')->assertHasErrors('cancellationBy')
         ->set('cancellationBy', 'customer');
     foreach (['', '2027-01-03T10:59', '2027-01-03T11:01', 'invalid'] as $invalid) {
@@ -1448,8 +1471,19 @@ test('the email can only be cleared on a booking created for the customer', func
 
 test('address corrections before approval require travel review and price confirmation', function () {
     $visit = BookingRequest::factory()->create(['travel_fee' => 15]);
-    manageVisit($visit, 'edit')->set('address', '5 Example Street, Geelong VIC')
-        ->call('save')->assertHasErrors('address')->call('checkTravel')->set('travel', 10)
+    $form = manageVisit($visit, 'edit')->set('address', '5 Example Street, Geelong VIC')
+        ->call('save')->assertHasErrors('address');
+
+    $page = HTMLDocument::createFromString($form->html(), LIBXML_NOERROR);
+    $address = $page->querySelector('input[name="address"]');
+    expect(trim($page->getElementById($address->getAttribute('aria-describedby'))->textContent))->toBe('Check travel for the new address before saving.');
+
+    expect(trim($page->querySelector('#travel-hint[role="status"]')->textContent))->toBeEmpty();
+    $form->call('checkTravel');
+    $page = HTMLDocument::createFromString($form->html(), LIBXML_NOERROR);
+    expect($page->querySelector('#travel-hint[role="status"]')->textContent)->toContain('Enter a custom travel fee.');
+
+    $form->set('travel', 10)
         ->call('save')->assertHasErrors('confirmPrice')->set('confirmPrice', true)->call('save')->assertHasNoErrors();
 
     expect($visit->refresh()->travel_fee)->toBe(10)->and($visit->job['address'])->toBe('5 Example Street, Geelong VIC');
