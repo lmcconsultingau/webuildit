@@ -3,14 +3,19 @@
 @use('Carbon\CarbonImmutable')
 
 @foreach (['working-hours' => __('Working hours'), 'block-time' => __('Block time')] as $modal => $heading)
-    <flux:modal :name="$modal" wire:key="{{ $modal }}" class="w-full min-w-0! max-w-[min(36rem,94%)] rounded-2xl!">
+    <flux:modal :name="$modal" wire:key="{{ $modal }}" class="w-full min-w-0! max-w-[min(36rem,94%)] rounded-2xl!"
+        x-init="
+            const dialog = $el.querySelector('dialog')
+            dialog.setAttribute('aria-labelledby', '{{ $modal }}-heading')
+            dialog.setAttribute('aria-describedby', '{{ $modal }}-timezone {{ $modal }}-instructions')
+        ">
         <form wire:submit="{{ $modal === 'working-hours' ? 'saveHours' : 'saveBlock' }}" class="@container grid grid-cols-1 gap-5 [&_input[data-flux-control]]:min-h-11 [&_input]:text-base! [&_ui-time-picker-trigger>[data-flux-group-target]]:min-h-11">
             <div>
-                <flux:heading level="2" class="pe-8 font-display text-2xl! font-extrabold!">{{ $heading }}</flux:heading>
-                <p class="mt-1 text-sm text-slate-700">{{ __('All times are in Melbourne time.') }}</p>
+                <flux:heading id="{{ $modal }}-heading" level="2" tabindex="-1" autofocus class="pe-8 font-display text-2xl! font-extrabold!">{{ $heading }}</flux:heading>
+                <p id="{{ $modal }}-timezone" class="mt-1 text-sm text-slate-700">{{ __('All times are in Melbourne time.') }}</p>
             </div>
             @if ($modal === 'working-hours')
-                <p>{{ __('Choose start and finish times on the hour or half hour. Visits must finish within these hours.') }}</p>
+                <p id="working-hours-instructions">{{ __('Choose start and finish times on the hour or half hour. Visits must finish within these hours.') }}</p>
                 <div class="grid gap-3">
                     <div aria-hidden="true" class="hidden grid-cols-[8rem_1fr_1fr] gap-2 text-sm font-bold text-slate-700 @md:grid">
                         <span>{{ __('Day') }}</span>
@@ -45,11 +50,13 @@
                     <flux:time-picker wire:model="ends" type="input" locale="en-AU" time-format="12-hour" :label="__('Finish time')" />
                 </div>
                 <flux:switch wire:model="weekly" :label="__('Repeat weekly')" align="left" />
-                <p class="text-sm text-slate-700" x-show="$wire.weekly" x-cloak>
-                    {{ __('Repeats on the same weekday. Leave the end date blank to repeat until you remove the block.') }}
-                </p>
-                <p class="text-sm text-slate-700" x-show="!$wire.weekly">
-                    {{ __('Leave the end date blank for one day. For multiple days, the same hours are blocked each day, including the end date.') }}
+                <p id="block-time-instructions" class="text-sm text-slate-700">
+                    <span x-show="$wire.weekly" x-cloak>
+                        {{ __('Repeats on the same weekday. Leave the end date blank to repeat until you remove the block.') }}
+                    </span>
+                    <span x-show="!$wire.weekly">
+                        {{ __('Leave the end date blank for one day. For multiple days, the same hours are blocked each day, including the end date.') }}
+                    </span>
                 </p>
                 <flux:input wire:model="reason" :label="__('Private reason (optional)')" maxlength="250" :description="__('Only visible in Administration.')" />
             @endif
@@ -76,10 +83,16 @@
     </flux:modal>
 @endforeach
 
-<flux:modal name="remove-block" class="w-full min-w-0! max-w-[min(28rem,94%)] rounded-2xl!">
+<flux:modal name="remove-block" class="w-full min-w-0! max-w-[min(28rem,94%)] rounded-2xl!"
+    x-on:close="if ($wire.blockId === null) document.getElementById('calendar-period')?.focus()"
+    x-init="
+        const dialog = $el.querySelector('dialog')
+        dialog.setAttribute('aria-labelledby', 'remove-block-heading')
+        dialog.setAttribute('aria-describedby', 'remove-block-description')
+    ">
     @if ($block)
         <div class="grid gap-4">
-            <flux:heading level="2" class="pe-8 font-display text-2xl! font-extrabold!">{{ __('Blocked time') }}</flux:heading>
+            <flux:heading id="remove-block-heading" level="2" class="pe-8 font-display text-2xl! font-extrabold!">{{ __('Blocked time') }}</flux:heading>
             <div>
                 <p class="font-bold">{{ CarbonImmutable::parse($block['first_date'])->format('l j F Y') }}
                     @if ($block['last_date'] && $block['last_date'] !== $block['first_date'])
@@ -91,13 +104,14 @@
                     <p class="mt-2 wrap-anywhere text-slate-700">{{ Illuminate\Support\Facades\Crypt::decryptString($block['reason']) }}</p>
                 @endif
             </div>
-            <p>{{ $block['weekly'] ? __('Removing this weekly block removes every occurrence.') : __('Remove this entire block to make the time available within working hours.') }}</p>
+            <p id="remove-block-description">{{ $block['weekly'] ? __('Removing this weekly block removes every occurrence.') : __('Remove this entire block to make the time available within working hours.') }}</p>
             <div class="flex flex-wrap justify-end gap-3">
-                <flux:modal.close><flux:button variant="ghost">{{ __('Cancel') }}</flux:button></flux:modal.close>
+                <flux:modal.close><flux:button autofocus variant="ghost">{{ __('Cancel') }}</flux:button></flux:modal.close>
                 <flux:button variant="danger" wire:click="removeBlock">{{ $block['weekly'] ? __('Remove weekly block') : __('Remove block') }}</flux:button>
             </div>
         </div>
     @else
-        <p>{{ __('This block is no longer available.') }}</p>
+        <span id="remove-block-heading" class="sr-only">{{ __('Blocked time') }}</span>
+        <p id="remove-block-description" tabindex="-1" autofocus>{{ __('This block is no longer available.') }}</p>
     @endif
 </flux:modal>

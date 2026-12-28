@@ -22,13 +22,9 @@
         <x-administration-drafts :$drafts />
     @endif
 
-    <form wire:submit="{{ $isQuote ? 'searchQuotes' : 'searchEnquiries' }}" role="search" class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 @2xl/page:grid-cols-[minmax(0,1fr)_auto_auto]">
-        <div class="min-w-0">
-            <flux:input wire:model="search" icon="magnifying-glass" maxlength="255" autocomplete="off"
-                :aria-label="$isQuote ? __('Search quotes by name, email, mobile, address or reference') : __('Search enquiries by name, email, mobile, reference, subject or message')"
-                :placeholder="$placeholder" class:input="min-h-12 rounded-xl!" />
-            <flux:error name="search" />
-        </div>
+    <x-administration-search :submit="$isQuote ? 'searchQuotes' : 'searchEnquiries'" :$placeholder
+        :label="$isQuote ? __('Search quotes by name, email, mobile, address or reference') : __('Search enquiries by name, email, mobile, reference, subject or message')"
+        class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 @2xl/page:grid-cols-[minmax(0,1fr)_auto_auto]">
         <flux:button type="submit" variant="primary" class="min-h-12 cursor-pointer rounded-xl! bg-sunshine! px-5! font-display text-base! font-extrabold! text-slate-950! hover:bg-yellow-300!">
             {{ __('Search') }}
         </flux:button>
@@ -39,7 +35,7 @@
                 <flux:select.option value="spam">{{ __('Spam') }}</flux:select.option>
             </flux:select>
         </div>
-    </form>
+    </x-administration-search>
 
     <flux:tab.group>
         <div @class(['hidden' => $term !== '' || $filter !== ''])>
@@ -65,7 +61,7 @@
                 @if ($tab === $key)
                     <div id="{{ $resource }}-results" class="grid grid-cols-1 gap-4">
                         <div class="flex flex-wrap items-center justify-between gap-3">
-                            <h2 class="font-display text-xl font-extrabold" aria-live="polite">
+                            <h2 class="font-display text-xl font-extrabold" aria-live="polite" tabindex="-1" data-pagination-heading="{{ $results->getPageName() }}">
                                 {{ trans_choice($isQuote ? '1 quote|:count quotes' : '1 enquiry|:count enquiries', $results->total()) }}
                             </h2>
                             <div class="flex min-w-0 items-center gap-3">
@@ -96,3 +92,5 @@
         @endforeach
     </flux:tab.group>
 </div>
+
+@include('partials.pagination-focus')

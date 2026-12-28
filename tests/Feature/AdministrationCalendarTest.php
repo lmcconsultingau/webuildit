@@ -32,8 +32,8 @@ test('calendar navigation and actions require a verified administrator', functio
     $this->get($route)->assertOk()->assertSeeText('Working hours');
     $calendar = Livewire::test(AdministrationCalendar::class)->assertSet('mode', 'week')
         ->assertSeeText('11 Jan to 17 Jan 2027')->call('move', 1)->assertSet('date', '2027-01-18')
-        ->call('switchView', 'month', '2027-01-31')->call('move', 1)->assertSet('date', '2027-02-28')
-        ->call('switchView', 'day')->call('move', 0)->assertSeeText('Monday 11 Jan 2027');
+        ->call('switchView', 'month', '2027-01-31')->assertNoJs()->call('move', 1)->assertSet('date', '2027-02-28')
+        ->call('switchView', 'day')->assertNoJs()->call('move', 0)->assertSeeText('Monday 11 Jan 2027');
     $this->admin->removeRole('administrator');
     $calendar->call('saveHours')->assertForbidden();
     $this->get($route)->assertForbidden();
@@ -46,6 +46,8 @@ test('calendar navigation and actions require a verified administrator', functio
 test('list and week views share the selected week and navigate seven days at a time', function () {
     Livewire::test(AdministrationCalendar::class)
         ->call('switchView', 'day', '2027-01-13')
+        ->assertSeeHtml('id="calendar-period" tabindex="-1"')
+        ->assertJs("document.getElementById('calendar-period')?.focus()")
         ->call('switchView', 'list')->assertSet('mode', 'list')
         ->assertSeeText('11 Jan to 17 Jan 2027')->assertSee('Next week')
         ->call('move', 1)->assertSeeText('18 Jan to 24 Jan 2027')
@@ -207,7 +209,9 @@ test('edited working hours and weekly blocks control bookings and private reason
         ->and($holds->reserve('test', $next->setTime(12, 0), 60, 'Example', false))->toBeNull()
         ->and($holds->reserve('test', $next->addDay(), 60, 'Example', false))->toBeNull();
     $page->call('inspectBlock', $row->id)->assertSeeText('Remove weekly block')->call('removeBlock')
-        ->assertHasNoErrors()->assertDontSeeText('Private appointment');
+        ->assertHasNoErrors()->assertDontSeeText('Private appointment')
+        ->assertSet('blockId', null)
+        ->assertSeeHtmlInOrder(['role="status"', 'Time block removed.']);
     expect($holds->reserve('test', $next->setTime(12, 0), 60, 'Example', false))->toBeInt();
 });
 

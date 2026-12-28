@@ -14,19 +14,23 @@
         </div>
     </header>
 
-    @if (session('calendar.status'))
-        <flux:callout variant="success" icon="check-circle" :heading="session('calendar.status')" />
-    @endif
+    <div role="status" @class(['sr-only' => ! session('calendar.status')])>
+        @if (session('calendar.status'))
+            <flux:callout variant="success" icon="check-circle">
+                <flux:callout.heading class="text-green-800!">{{ session('calendar.status') }}</flux:callout.heading>
+            </flux:callout>
+        @endif
+    </div>
 
     <section aria-labelledby="calendar-period" class="min-w-0 rounded-2xl border border-slate-200 bg-white shadow-xs">
         <div class="flex flex-wrap items-center justify-between gap-3 p-4 @3xl/page:p-5">
             <div class="flex w-full flex-wrap items-center justify-between gap-3 md:w-auto md:justify-start">
-                <flux:button.group>
+                <flux:button.group role="group" aria-label="{{ __('Calendar navigation') }}">
                     <flux:button wire:click="move(-1)" icon="chevron-left" :aria-label="__('Previous :period', ['period' => $period])" class="min-w-11" />
                     <flux:button wire:click="move(0)" class="font-bold! text-royal!">{{ __('Today') }}</flux:button>
                     <flux:button wire:click="move(1)" icon="chevron-right" :aria-label="__('Next :period', ['period' => $period])" class="min-w-11" />
                 </flux:button.group>
-                <flux:heading level="2" id="calendar-period" aria-live="polite" class="max-md:order-first font-display text-xl! font-extrabold! tracking-tight text-slate-950 @3xl/page:text-2xl!">
+                <flux:heading level="2" id="calendar-period" tabindex="-1" aria-live="polite" class="max-md:order-first font-display text-xl! font-extrabold! tracking-tight text-slate-950 @3xl/page:text-2xl!">
                     {{ match ($period) {
                         'month' => $day->format('F Y'),
                         'week' => $from->format($from->year === $until->year ? 'j M' : 'j M Y').' '.__('to').' '.$until->format('j M Y'),
@@ -34,13 +38,13 @@
                     } }}
                 </flux:heading>
             </div>
-            <flux:button.group class="hidden! md:flex! xl:not-pointer-coarse:hidden!">
+            <flux:button.group role="group" aria-label="{{ __('Calendar view') }}" class="hidden! md:flex! xl:not-pointer-coarse:hidden!">
                 <flux:button wire:click="switchView('list')" :variant="$mode !== 'day' ? 'primary' : 'outline'"
                     :aria-pressed="$mode !== 'day' ? 'true' : 'false'" class="font-bold!">{{ __('List') }}</flux:button>
                 <flux:button wire:click="switchView('day')" :variant="$mode === 'day' ? 'primary' : 'outline'"
                     :aria-pressed="$mode === 'day' ? 'true' : 'false'" class="font-bold!">{{ __('Day') }}</flux:button>
             </flux:button.group>
-            <flux:button.group class="hidden! xl:not-pointer-coarse:flex!">
+            <flux:button.group role="group" aria-label="{{ __('Calendar view') }}" class="hidden! xl:not-pointer-coarse:flex!">
                 @foreach (['list' => __('List'), 'day' => __('Day'), 'week' => __('Week'), 'month' => __('Month')] as $key => $label)
                     <flux:button wire:click="switchView('{{ $key }}')" :variant="$mode === $key ? 'primary' : 'outline'"
                         :aria-pressed="$mode === $key ? 'true' : 'false'" class="grow font-bold!">{{ $label }}</flux:button>
@@ -62,15 +66,16 @@
     </section>
 
     <x-calendar-controls :$hours :$conflicts :$block />
-    <flux:modal name="calendar-visit" class="@container/page w-full min-w-0! max-w-[min(46rem,94%)] rounded-2xl!">
+    <flux:modal name="calendar-visit" class="@container/page w-full min-w-0! max-w-[min(46rem,94%)] rounded-2xl!"
+        x-init="$el.querySelector('dialog').setAttribute('aria-labelledby', 'calendar-visit-heading')">
         @if ($visit)
             @php($start = ($replacement ? $visit->replacement_at : $visit->starts_at)?->timezone(BookingSchedule::ZONE))
-            <flux:heading level="2" class="mb-3 pe-8 font-display text-xl! font-extrabold! text-slate-950 @2xl/page:text-2xl!">
+            <flux:heading id="calendar-visit-heading" level="2" tabindex="-1" autofocus class="mb-3 pe-8 font-display text-xl! font-extrabold! text-slate-950 @2xl/page:text-2xl!">
                 {{ $replacement ? __('Proposed time') : __('Visit') }} · {{ $start?->format('l j F Y') }}
             </flux:heading>
             <x-administration-visit :$visit :proposed="$replacement" calendar />
         @else
-            <p>{{ __('This visit is unavailable.') }}</p>
+            <p id="calendar-visit-heading" tabindex="-1" autofocus>{{ __('This visit is unavailable.') }}</p>
         @endif
     </flux:modal>
 </div>

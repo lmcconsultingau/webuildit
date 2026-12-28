@@ -26,7 +26,7 @@
     'divide-y divide-slate-200 border-t border-slate-200',
     'md:hidden' => $mode === 'day',
     'xl:not-pointer-coarse:hidden' => in_array($mode, ['week', 'month'], true),
-]) aria-label="{{ __('Schedule in Melbourne time') }}">
+]) role="region" aria-label="{{ __('Schedule in Melbourne time') }}">
     @foreach ($days as $key => $column)
         @continue($mode === 'month' && $column['date']->month !== $day->month)
         <section wire:key="agenda-{{ $key }}" class="grid min-w-0 grid-cols-1 gap-3 p-4">
@@ -48,6 +48,7 @@
                             <button type="button" @if ($click) wire:click="{{ $click }}" @else disabled @endif
                                 class="flex w-full min-w-0 items-center gap-2 rounded-xl border-l-4 p-3 text-left wrap-anywhere enabled:active:brightness-95 focus-visible:outline-2 focus-visible:outline-royal {{ $styles[$event['colour']] }}">
                                 <span class="grid min-w-0 grow grid-cols-1 gap-1">
+                                    <span class="sr-only">{{ $column['date']->format('l j F Y') }}</span>
                                     <span class="text-sm font-semibold tabular-nums">{{ $timeRange($event) }}</span>
                                     <strong class="font-display font-extrabold">{{ $event['title'] }}</strong>
                                     @if (filled($event['address'] ?? null))
@@ -151,7 +152,7 @@
                             $click = $action($event);
                         @endphp
                         <button type="button" @if ($click) wire:click="{{ $click }}" @else disabled @endif
-                            aria-label="{{ $caption }}" title="{{ $caption }}"
+                            aria-label="{{ $column['date']->format('l j F Y') }} · {{ $caption }}" aria-description="" title="{{ $caption }}"
                             style="top: {{ ($start - $first) * 100 / $span }}%; height: max(1.5rem, calc({{ ($end - $start) * 100 / $span }}% - 2px)); left: {{ $event['lane'] * 100 / $event['lanes'] }}%; width: calc({{ 100 / $event['lanes'] }}% - 2px)"
                             class="absolute flex flex-col overflow-hidden rounded-md border-l-[3px] px-1.5 py-1 text-left text-xs leading-4 enabled:hover:brightness-95 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-royal {{ $styles[$event['colour']] }}">
                             <strong class="w-full truncate">{{ $event['title'] }}</strong>

@@ -41,7 +41,7 @@ test('the schedule shows full visits today and only compact cards for the next s
     $this->travelTo($today->addHours(11));
     $visit = BookingRequest::factory()->state(['status' => 'paid', 'minutes' => 90]);
     $visit->create(['starts_at' => $today->addHours(14)->utc(), 'stage' => BookingStage::RescheduleRequested]);
-    $visit->create([
+    $morning = $visit->create([
         'starts_at' => $today->addHours(9)->utc(),
         'details' => ['firstName' => 'Sam', 'lastName' => 'Taylor', 'mobile' => '+61491570006'],
     ]);
@@ -59,6 +59,9 @@ test('the schedule shows full visits today and only compact cards for the next s
     expect($first->textContent)->toContain('9:00 am to 10:30 am', 'Sam Taylor', '0491 570 006', 'A dining table', '$20 deposit paid', 'Confirmed');
     expect($first->querySelector('a[href^="tel:"]')->getAttribute('href'))->toBe('tel:+61491570006');
     expect($first->querySelector('a[target="_blank"]')->getAttribute('href'))->toBe('https://www.google.com/maps/dir/?api=1&destination=1%20Example%20Street%2C%20Geelong%20VIC');
+    foreach ($first->querySelectorAll('a') as $action) {
+        expect($action->textContent)->toContain($morning->customerReference());
+    }
     expect($cards->item(1)->textContent)->toContain('2:00 pm to 3:30 pm', 'Reschedule requested');
 
     $upcoming = $page->querySelector('section[aria-labelledby="upcoming-visits"]');

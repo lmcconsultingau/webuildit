@@ -15,24 +15,20 @@
     <x-administration-drafts :$drafts />
 
     <div x-data="{ filtersOpen: false }" class="grid grid-cols-1 gap-4">
-        <form wire:submit="searchBookings" role="search" class="grid grid-cols-2 gap-3 @2xl/page:grid-cols-[1fr_auto_auto]">
-            <div class="col-span-full min-w-0 @2xl/page:col-span-1">
-                <flux:input wire:model="search" icon="magnifying-glass" maxlength="255" autocomplete="off"
-                    :aria-label="__('Search all bookings by name, mobile, address or reference')"
-                    :placeholder="__('Name, mobile, address or reference')" class:input="min-h-12 rounded-xl!" />
-                <flux:error name="search" />
-            </div>
+        <x-administration-search submit="searchBookings" :label="__('Search all bookings by name, mobile, address or reference')"
+            :placeholder="__('Name, mobile, address or reference')" field-class="col-span-full @2xl/page:col-span-1"
+            class="grid grid-cols-2 gap-3 @2xl/page:grid-cols-[1fr_auto_auto]">
             <flux:button type="submit" variant="primary" class="min-h-12 cursor-pointer rounded-xl! bg-sunshine! px-6! font-display text-base! font-extrabold! text-slate-950! hover:bg-yellow-300!">
                 {{ __('Search') }}
             </flux:button>
-            <flux:button x-on:click="filtersOpen = !filtersOpen" x-bind:aria-expanded="filtersOpen" aria-controls="booking-filters"
+            <flux:button x-ref="filtersButton" x-on:click="filtersOpen = !filtersOpen" x-bind:aria-expanded="filtersOpen" aria-controls="booking-filters"
                 icon="adjustments-horizontal" class="min-h-12 cursor-pointer rounded-xl! border-royal! font-display text-base! font-extrabold! text-royal! hover:bg-blue-50!">
                 {{ __('Filters') }}
                 @if ($filterCount = count(array_filter([$stage, $payment, $from, $until])))
                     ({{ $filterCount }})
                 @endif
             </flux:button>
-        </form>
+        </x-administration-search>
 
         <div id="booking-filters" x-cloak x-show="filtersOpen" class="grid min-w-0 grid-cols-1 gap-4 rounded-2xl bg-blue-50 p-5 @md/page:grid-cols-2 @4xl/page:grid-cols-4">
             <flux:input type="date" wire:model.live="from" :label="__('Visit from')" :max="$until ?: null" />
@@ -51,7 +47,7 @@
                 <flux:select.option value="paid">{{ __('Paid in full') }}</flux:select.option>
                 <flux:select.option value="refunded">{{ __('Refunded') }}</flux:select.option>
             </flux:select>
-            <flux:button wire:click="clearFilters" variant="ghost" class="col-span-full min-h-11 cursor-pointer justify-self-end text-base! font-bold! text-royal!">
+            <flux:button wire:click="clearFilters" x-on:click="$refs.filtersButton.focus()" variant="ghost" class="col-span-full min-h-11 cursor-pointer justify-self-end text-base! font-bold! text-royal!">
                 {{ __('Clear filters') }}
             </flux:button>
         </div>
@@ -74,7 +70,8 @@
         @elseif (isset(BookingRequest::ATTENTION[$attention]))
             <div class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-blue-50 px-4 py-2">
                 <strong>{{ __(BookingRequest::ATTENTION[$attention]) }}</strong>
-                <flux:button variant="ghost" wire:click="$set('attention', '')" icon="x-mark" class="min-h-11 cursor-pointer text-royal!">{{ __('Show all needing attention') }}</flux:button>
+                <flux:button variant="ghost" wire:click="$set('attention', '')" x-on:click="$wire.$el.querySelector('[role=tab][aria-selected=true]').focus()"
+                    icon="x-mark" class="min-h-11 cursor-pointer text-royal!">{{ __('Show all needing attention') }}</flux:button>
             </div>
         @endif
         @foreach ($tabs as $key => $label)
@@ -82,7 +79,7 @@
                 @if ($tab === $key)
                     <div id="booking-results" class="grid grid-cols-1 gap-4">
                         <div class="flex flex-wrap items-center justify-between gap-3">
-                            <h2 class="font-display text-xl font-extrabold" aria-live="polite">
+                            <h2 class="font-display text-xl font-extrabold" aria-live="polite" tabindex="-1" data-pagination-heading="{{ $bookings->getPageName() }}">
                                 {{ trans_choice('1 booking|:count bookings', $bookings->total()) }}
                             </h2>
                             <div class="flex min-w-0 items-center gap-3">
@@ -121,3 +118,5 @@
         @endforeach
     </flux:tab.group>
 </div>
+
+@include('partials.pagination-focus')

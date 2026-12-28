@@ -75,6 +75,7 @@
             <h4 class="font-display text-lg font-extrabold">
                 <a href="{{ $bookingUrl }}" class="after:absolute after:inset-0 after:rounded-xl hover:text-royal">
                     <span class="sr-only">{{ __('View booking for') }} </span>{{ $name }}
+                    <span class="sr-only">{{ $visit->customerReference() }}</span>
                 </a>
             </h4>
             <p class="text-slate-700">{{ $suburb }} &middot; {{ $services }}</p>
@@ -141,14 +142,16 @@
                 '@xl/page:grid-cols-3' => $calendar,
                 '@2xl/page:grid-cols-3' => ! $calendar,
             ])>
-                <flux:button :href="$bookingUrl" class="border-royal! text-royal! hover:bg-blue-50!">{{ __('View booking') }}</flux:button>
+                <flux:button :href="$bookingUrl" class="border-royal! text-royal! hover:bg-blue-50!">
+                    {{ __('View booking') }} <span class="sr-only">{{ $visit->customerReference() }}</span>
+                </flux:button>
                 <flux:button :href="'https://www.google.com/maps/dir/?api=1&destination='.rawurlencode($address)" target="_blank" rel="noopener noreferrer" icon="map"
                     class="border-royal! text-royal! hover:bg-blue-50!">
-                    {{ __('Get directions') }}<span class="sr-only">{{ __('(opens in a new tab)') }}</span>
+                    {{ __('Get directions') }} <span class="sr-only">{{ __('for :reference', ['reference' => $visit->customerReference()]) }} {{ __('(opens in a new tab)') }}</span>
                 </flux:button>
                 @if ($phone)
                     <flux:button :href="'tel:'.$phone" variant="primary" icon="phone" class="bg-sunshine! text-slate-950! hover:bg-yellow-300!">
-                        {{ __('Call customer') }}
+                        {{ __('Call customer') }} <span class="sr-only">{{ __('for :reference', ['reference' => $visit->customerReference()]) }}</span>
                     </flux:button>
                 @endif
             </div>

@@ -87,6 +87,10 @@ class AdministrationCalendar extends Component
             $this->date = $date;
         }
         $this->mode = $mode;
+
+        if ($mode === 'day' && $date !== null) {
+            $this->js("document.getElementById('calendar-period')?.focus()");
+        }
     }
 
     private function period(): string

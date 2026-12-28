@@ -3,7 +3,7 @@
 @if ($drafts->total())
     <flux:accordion class="rounded-2xl border border-blue-100 bg-blue-50 px-5">
         <flux:accordion.item :expanded="$drafts->currentPage() > 1">
-            <flux:accordion.heading class="min-h-14 cursor-pointer font-display text-lg! font-extrabold!">
+            <flux:accordion.heading data-pagination-heading="{{ $drafts->getPageName() }}" class="min-h-14 cursor-pointer font-display text-lg! font-extrabold!">
                 {{ __('My drafts') }}
                 <flux:badge color="blue" class="ms-2">{{ $drafts->total() }}</flux:badge>
             </flux:accordion.heading>
