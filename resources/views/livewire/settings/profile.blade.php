@@ -2,16 +2,21 @@
     @include('partials.settings-heading')
 
     <x-settings.layout active="profile.edit" :heading="__('Personal details')" :subheading="__('We’ll fill in these details for new bookings, quotes and enquiries. Existing requests won’t change.')">
-        <form wire:submit="updateProfileInformation" class="grid grid-cols-1 gap-5 @3xl/page:grid-cols-2 @3xl/page:gap-6"
+        <form id="personal-details" wire:submit="updateProfileInformation" class="grid grid-cols-1 gap-5 @3xl/page:grid-cols-2 @3xl/page:gap-6"
             x-data="{ original: @js($currentEmail) }">
-            <flux:input wire:model="first_name" :label="__('First name')" required maxlength="100" autocomplete="given-name" />
-            <flux:input wire:model="last_name" :label="__('Last name')" required maxlength="100" autocomplete="family-name" />
-            <flux:input wire:model="email" :label="__('Email address')" type="email" required maxlength="255" autocomplete="email" />
-            <flux:input wire:model="mobile" :label="__('Mobile number (optional)')" type="tel" autocomplete="tel" />
+            <flux:input wire:model="first_name" error:id="first-name-error" aria-describedby="first-name-error"
+                :label="__('First name')" required maxlength="100" autocomplete="given-name" />
+            <flux:input wire:model="last_name" error:id="last-name-error" aria-describedby="last-name-error"
+                :label="__('Last name')" required maxlength="100" autocomplete="family-name" />
+            <flux:input wire:model="email" error:id="email-error" aria-describedby="email-error"
+                :label="__('Email address')" type="email" required maxlength="255" autocomplete="email" />
+            <flux:input wire:model="mobile" error:id="mobile-error" aria-describedby="mobile-error"
+                :label="__('Mobile number (optional)')" type="tel" autocomplete="tel" />
 
             <div class="col-span-full grid gap-4 rounded-2xl bg-blue-50 p-5" x-cloak x-show="$wire.email.trim().toLowerCase() !== original">
                 <p>{{ __('Enter your current password and save your changes. We’ll email a link to your new address. You’ll have one hour to confirm it. Until then, use your current address to log in.') }}</p>
-                <flux:input wire:model="current_password" :label="__('Current password')" type="password" autocomplete="current-password" viewable />
+                <flux:input wire:model="current_password" error:id="current-password-error" aria-describedby="current-password-error"
+                    :label="__('Current password')" type="password" autocomplete="current-password" viewable />
             </div>
 
             @if (! auth()->user()->hasVerifiedEmail())
@@ -42,3 +47,23 @@
         <livewire:settings.delete-user-form />
     </x-settings.layout>
 </section>
+
+@script
+<script>
+    $wire.$interceptMessage('cancelEmailChange', ({ onSuccess }) => {
+        onSuccess(({ onRender }) => onRender(() => {
+            $wire.$el.querySelector('#personal-details input[name=email]')?.focus()
+        }))
+    })
+
+    $wire.$interceptMessage('updateProfileInformation', ({ onSuccess }) => {
+        onSuccess(({ onRender }) => onRender(() => {
+            const field = $wire.$el.querySelector('#personal-details input[aria-invalid="true"]')
+            if (!field) return
+
+            field.focus({ preventScroll: true })
+            field.scrollIntoView({ block: 'center' })
+        }))
+    })
+</script>
+@endscript

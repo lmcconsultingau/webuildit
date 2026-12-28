@@ -15,11 +15,21 @@
         </flux:button>
     </flux:modal.trigger>
 
-    <flux:modal name="confirm-user-deletion" :show="$errors->isNotEmpty()" focusable class="max-w-lg">
+    <flux:modal name="confirm-user-deletion" :show="$errors->isNotEmpty()" focusable class="max-w-lg"
+        x-init="
+            const dialog = $el.querySelector('dialog')
+            dialog.setAttribute('aria-labelledby', 'delete-account-heading')
+            dialog.setAttribute('aria-describedby', 'delete-account-description')
+        "
+        x-on:close="
+            $wire.password = ''
+            if ($wire.$errors.has('password')) $wire.clearPasswordError()
+        ">
         <form wire:submit="deleteUser" class="space-y-5">
-            <flux:heading level="3" class="font-display text-2xl! font-extrabold!">{{ __('Delete your account?') }}</flux:heading>
-            <p>{{ __('You’ll be logged out and won’t be able to recover your account. Deleting your account won’t cancel any visits. Enter your password to confirm.') }}</p>
-            <flux:input wire:model="password" :label="__('Current password')" type="password" required autocomplete="current-password" viewable />
+            <flux:heading id="delete-account-heading" level="3" class="font-display text-2xl! font-extrabold!">{{ __('Delete your account?') }}</flux:heading>
+            <p id="delete-account-description">{{ __('You’ll be logged out and won’t be able to recover your account. Deleting your account won’t cancel any visits. Enter your password to confirm.') }}</p>
+            <flux:input wire:model="password" error:id="delete-password-error" aria-describedby="delete-password-error"
+                :label="__('Current password')" type="password" required autocomplete="current-password" viewable autofocus />
             <div class="flex flex-wrap justify-end gap-3">
                 <flux:modal.close>
                     <flux:button variant="filled">{{ __('Cancel') }}</flux:button>
@@ -29,3 +39,13 @@
         </form>
     </flux:modal>
 </section>
+
+@script
+<script>
+    $wire.$interceptMessage('deleteUser', ({ onSuccess }) => {
+        onSuccess(({ onRender }) => onRender(() => {
+            $wire.$el.querySelector('dialog[open] input[aria-invalid="true"]')?.focus()
+        }))
+    })
+</script>
+@endscript

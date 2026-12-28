@@ -5,15 +5,15 @@
 
     <flux:field>
         <flux:label class="font-display text-lg! font-extrabold! text-slate-950">{{ __('Email address') }}</flux:label>
-        <flux:input name="email" type="email" :value="old('email')" autocomplete="email" icon="envelope" required :autofocus="$errors->has('email')" />
-        <flux:error name="email" />
+        <flux:input name="email" aria-describedby="email-error" type="email" :value="old('email')" autocomplete="email" icon="envelope" required :autofocus="$errors->has('email')" />
+        <flux:error name="email" id="email-error" />
     </flux:field>
 
     <flux:field>
         <flux:label class="font-display text-lg! font-extrabold! text-slate-950">{{ __('Password') }}</flux:label>
-        <flux:input name="password" type="password" autocomplete="current-password" icon="lock-closed" required viewable
+        <flux:input name="password" aria-describedby="password-error" type="password" autocomplete="current-password" icon="lock-closed" required viewable
             :autofocus="! $errors->has('email') && $errors->has('password')" />
-        <flux:error name="password" />
+        <flux:error name="password" id="password-error" />
     </flux:field>
 
     <div class="-my-2 flex flex-wrap items-center justify-between gap-x-4">

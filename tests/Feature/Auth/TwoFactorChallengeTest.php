@@ -38,7 +38,7 @@ test('two factor challenge can be rendered', function () {
     $this->assertGuest();
 });
 
-test('an invalid code returns the customer to the challenge with the relevant error', function (string $field, string $value, string $message) {
+test('an invalid code returns the customer to the challenge with the relevant error', function (string $field, string $value, string $errorId, string $message) {
     $user = User::factory()->withTwoFactor()->create();
 
     $this->withSession(['login.id' => $user->id])
@@ -48,13 +48,14 @@ test('an invalid code returns the customer to the challenge with the relevant er
 
     $this->withCookie(config('session.cookie'), session()->getId())
         ->get(route('two-factor.login'))->assertOk()
+        ->assertSeeHtmlInOrder(['aria-describedby="'.$errorId.'"', 'id="'.$errorId.'"', $message])
         ->assertSeeText($message)
         ->assertDontSee($value);
 
     $this->assertGuest();
 })->with([
-    'authenticator' => ['code', '12345', 'The provided two factor authentication code was invalid.'],
-    'recovery' => ['recovery_code', 'invalid-recovery-code', 'The provided two factor recovery code was invalid.'],
+    'authenticator' => ['code', '12345', 'code-error', 'The provided two factor authentication code was invalid.'],
+    'recovery' => ['recovery_code', 'invalid-recovery-code', 'recovery-code-error', 'The provided two factor recovery code was invalid.'],
 ]);
 
 test('a recovery code signs the customer in and is replaced after use', function () {

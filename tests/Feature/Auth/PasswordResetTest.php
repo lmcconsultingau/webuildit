@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use App\Notifications\AccountSecurityChanged;
+use Dom\HTMLDocument;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -127,11 +128,18 @@ test('customers can correct a mismatched confirmation without reusing either pas
         'password_confirmation' => 'different-password',
     ])->assertRedirect($url)->assertSessionHasErrors('password');
 
-    $this->withCookie(config('session.cookie'), session()->getId())
+    $response = $this->withCookie(config('session.cookie'), session()->getId())
         ->get($url)->assertOk()
         ->assertSeeText(__('validation.confirmed', ['attribute' => 'password']))
         ->assertSee($user->email)
         ->assertDontSee('my-new-password')->assertDontSee('different-password');
+
+    $page = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR);
+    $password = $page->querySelector('input[name="password"]');
+    $descriptions = collect(explode(' ', $password->getAttribute('aria-describedby')))
+        ->map(fn (string $id): string => trim($page->getElementById($id)->textContent));
+
+    expect($descriptions->all())->toContain('Use at least 8 characters.', __('validation.confirmed', ['attribute' => 'password']));
 });
 
 test('expired links and incorrect email addresses offer the same way to request a fresh link', function () {
@@ -153,10 +161,15 @@ test('expired links and incorrect email addresses offer the same way to request 
         $this->from($url)->post(route('password.update'), $data)
             ->assertRedirect($url)->assertSessionHasErrors(['email' => $message]);
 
-        $this->withCookie(config('session.cookie'), session()->getId())
+        $response = $this->withCookie(config('session.cookie'), session()->getId())
             ->get($url)->assertOk()
             ->assertSeeText($message)->assertSee($email)
             ->assertSeeText('Request a new reset link')->assertSee(route('password.request'));
+
+        $page = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR);
+        $emailField = $page->querySelector('input[name="email"]');
+        $error = $page->getElementById($emailField->getAttribute('aria-describedby'));
+        expect(trim($error->textContent))->toBe($message);
 
         $this->postJson(route('password.update'), $data)
             ->assertUnprocessable()->assertJsonPath('errors.email.0', $message);

@@ -2,9 +2,9 @@
     @include('partials.settings-heading')
 
     <x-settings.layout active="security.edit" :heading="__('Change password')" :subheading="__('Choose a password you don’t use for any other account.')">
-        <form method="POST" wire:submit="updatePassword" class="grid grid-cols-1 items-start gap-5 @3xl/page:grid-cols-2 @3xl/page:gap-6">
+        <form id="change-password" method="POST" wire:submit="updatePassword" class="grid grid-cols-1 items-start gap-5 @3xl/page:grid-cols-2 @3xl/page:gap-6">
             <div class="col-start-1 @3xl/page:col-span-2 @3xl/page:grid @3xl/page:grid-cols-subgrid">
-                <flux:input wire:model="current_password" :label="__('Current password')" type="password"
+                <flux:input wire:model="current_password" error:id="current-password-error" aria-describedby="current-password-error" :label="__('Current password')" type="password"
                     icon="lock-closed" required autocomplete="current-password" viewable />
             </div>
             <x-new-password-fields livewire :label="__('New password')" :confirmation-label="__('Confirm new password')" />
@@ -37,12 +37,17 @@
                             {{ __('Turn off two factor authentication') }}
                         </flux:button>
                     </flux:modal.trigger>
-                    <flux:modal name="disable-two-factor" class="max-w-md">
+                    <flux:modal name="disable-two-factor" class="max-w-md"
+                        x-init="
+                            const dialog = $el.querySelector('dialog')
+                            dialog.setAttribute('aria-labelledby', 'disable-two-factor-heading')
+                            dialog.setAttribute('aria-describedby', 'disable-two-factor-description')
+                        ">
                         <div class="grid gap-5">
-                            <flux:heading level="3" class="font-display text-2xl! font-extrabold!">{{ __('Turn off two factor authentication?') }}</flux:heading>
-                            <p>{{ __('You’ll be able to log in with just your password. Your recovery codes will stop working.') }}</p>
+                            <flux:heading id="disable-two-factor-heading" level="3" class="font-display text-2xl! font-extrabold!">{{ __('Turn off two factor authentication?') }}</flux:heading>
+                            <p id="disable-two-factor-description">{{ __('You’ll be able to log in with just your password. Your recovery codes will stop working.') }}</p>
                             <div class="flex flex-wrap justify-end gap-3">
-                                <flux:modal.close><flux:button>{{ __('Cancel') }}</flux:button></flux:modal.close>
+                                <flux:modal.close><flux:button autofocus>{{ __('Cancel') }}</flux:button></flux:modal.close>
                                 <flux:button variant="danger" wire:click="disable">{{ __('Turn off') }}</flux:button>
                             </div>
                         </div>
@@ -56,18 +61,26 @@
                 @endif
             </section>
 
-            <flux:modal name="two-factor-setup-modal" class="w-full max-w-md" @close="closeModal" wire:model="showModal">
+            <flux:modal name="two-factor-setup-modal" class="w-full max-w-md" @close="closeModal" wire:model="showModal"
+                x-init="
+                    const dialog = $el.querySelector('dialog')
+                    dialog.setAttribute('aria-labelledby', 'two-factor-setup-heading')
+                    dialog.setAttribute('aria-describedby', 'two-factor-setup-description')
+                ">
                 <div class="grid min-w-0 grid-cols-1 gap-5">
-                    <flux:heading level="3" class="me-6 font-display text-2xl! font-extrabold!">{{ $this->modalConfig['title'] }}</flux:heading>
-                    <p>{{ $this->modalConfig['description'] }}</p>
+                    <flux:heading id="two-factor-setup-heading" level="3" tabindex="-1" class="me-6 font-display text-2xl! font-extrabold!"
+                        x-effect="if ($wire.showModal && ! $wire.showVerificationStep) $nextTick(() => $el.focus())">
+                        {{ $this->modalConfig['title'] }}
+                    </flux:heading>
+                    <p id="two-factor-setup-description">{{ $this->modalConfig['description'] }}</p>
                     @if ($showVerificationStep)
-                        <form method="POST" wire:submit="confirmTwoFactor" class="grid grid-cols-1 gap-5">
+                        <form method="POST" wire:submit="confirmTwoFactor" wire:replace class="grid grid-cols-1 gap-5">
                             <flux:field>
                                 <flux:label>{{ __('Authenticator code') }}</flux:label>
-                                <flux:otp name="code" wire:model="code" length="6"
+                                <flux:otp name="code" aria-describedby="code-error" wire:model="code" length="6"
                                     x-init="$nextTick(() => $el.querySelector('input:not([type=hidden])')?.focus())"
                                     class="gap-1! @min-[24rem]/page:gap-2! [&_[data-flux-input]]:w-8! @min-[24rem]/page:[&_[data-flux-input]]:w-11!" />
-                                <flux:error name="code" />
+                                <flux:error name="code" id="code-error" />
                             </flux:field>
                             <div class="flex flex-wrap justify-end gap-3">
                                 <flux:button wire:click="resetVerification">{{ __('Back') }}</flux:button>
@@ -99,7 +112,7 @@
 
         @if ($canManagePasskeys)
             <section aria-labelledby="passkeys-heading" class="grid min-w-0 grid-cols-1 gap-5 border-t border-slate-300 pt-7">
-                <flux:heading id="passkeys-heading" level="2" class="font-display text-3xl! font-extrabold! tracking-tight text-slate-950 @3xl/page:text-4xl!">
+                <flux:heading id="passkeys-heading" level="2" tabindex="-1" class="font-display text-3xl! font-extrabold! tracking-tight text-slate-950 @3xl/page:text-4xl!">
                     {{ __('Passkeys') }}
                 </flux:heading>
                 <p class="max-w-3xl text-pretty @3xl/page:text-lg">{{ __('Log in without typing a password. A passkey lets you use the same fingerprint, face scan or PIN you use to unlock your device.') }}</p>
@@ -133,12 +146,17 @@
                 <x-passkey-registration />
             </section>
 
-            <flux:modal name="delete-passkey-modal" class="w-full max-w-md" @close="closeDeleteModal" wire:model="showDeleteModal">
+            <flux:modal name="delete-passkey-modal" class="w-full max-w-md" @close="closeDeleteModal" wire:model="showDeleteModal"
+                x-init="
+                    const dialog = $el.querySelector('dialog')
+                    dialog.setAttribute('aria-labelledby', 'delete-passkey-heading')
+                    dialog.setAttribute('aria-describedby', 'delete-passkey-description')
+                ">
                 <div class="grid gap-5">
-                    <flux:heading level="3" class="font-display text-2xl! font-extrabold!">{{ __('Remove passkey?') }}</flux:heading>
-                    <p class="wrap-anywhere">{{ __('You’ll no longer be able to log in with the passkey “:name”.', ['name' => $deletingPasskeyName]) }}</p>
+                    <flux:heading id="delete-passkey-heading" level="3" class="font-display text-2xl! font-extrabold!">{{ __('Remove passkey?') }}</flux:heading>
+                    <p id="delete-passkey-description" class="wrap-anywhere">{{ __('You’ll no longer be able to log in with the passkey “:name”.', ['name' => $deletingPasskeyName]) }}</p>
                     <div class="flex flex-wrap justify-end gap-3">
-                        <flux:button wire:click="closeDeleteModal">{{ __('Cancel') }}</flux:button>
+                        <flux:button autofocus wire:click="closeDeleteModal">{{ __('Cancel') }}</flux:button>
                         <flux:button variant="danger" wire:click="deletePasskey">{{ __('Remove passkey') }}</flux:button>
                     </div>
                 </div>
@@ -146,3 +164,25 @@
         @endif
     </x-settings.layout>
 </section>
+
+@script
+<script>
+    $wire.$interceptMessage('deletePasskey', ({ onSuccess }) => {
+        onSuccess(({ onRender }) => onRender(() => {
+            const target = $wire.$el.querySelector('#add-passkey') ?? $wire.$el.querySelector('#passkeys-heading')
+            target?.focus()
+        }))
+    })
+
+    $wire.$interceptMessage('updatePassword', ({ onSuccess }) => {
+        onSuccess(({ onRender }) => onRender(() => {
+            const form = $wire.$el.querySelector('#change-password')
+            if (!form?.querySelector('input[aria-invalid="true"]')) return
+
+            const field = form.elements.namedItem('current_password')
+            field.focus({ preventScroll: true })
+            field.scrollIntoView({ block: 'center' })
+        }))
+    })
+</script>
+@endscript

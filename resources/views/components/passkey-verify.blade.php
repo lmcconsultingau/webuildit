@@ -59,7 +59,7 @@
                     <span x-show="loading" x-cloak>{{ $loadingLabel }}</span>
                 </flux:button>
                 <p role="alert" x-show="error" x-text="error" x-cloak
-                   class="text-sm text-center text-red-600 dark:text-red-400"></p>
+                   class="text-sm text-center text-red-700 dark:text-red-400"></p>
             </div>
         </div>
     </template>

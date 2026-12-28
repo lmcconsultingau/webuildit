@@ -6,8 +6,8 @@
 
     <flux:field>
         <flux:label class="font-display text-lg! font-extrabold! text-slate-950">{{ __('Email address') }}</flux:label>
-        <flux:input name="email" type="email" :value="old('email')" autocomplete="email" icon="envelope" required :autofocus="$errors->has('email')" />
-        <flux:error name="email" />
+        <flux:input name="email" aria-describedby="email-error" type="email" :value="old('email')" autocomplete="email" icon="envelope" required :autofocus="$errors->has('email')" />
+        <flux:error name="email" id="email-error" />
     </flux:field>
 
     <x-slot:footer>

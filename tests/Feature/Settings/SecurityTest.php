@@ -160,7 +160,28 @@ test('correct password must be provided to update password', function () {
         ->set('password_confirmation', 'new-password')
         ->call('updatePassword');
 
-    $response->assertHasErrors(['current_password']);
+    $response->assertHasErrors(['current_password'])
+        ->assertSet('current_password', '')
+        ->assertSet('password', '')
+        ->assertSet('password_confirmation', '');
+    Notification::assertNothingSent();
+});
+
+test('a mismatched new password clears all three password fields and explains the error', function () {
+    Notification::fake();
+    $this->actingAs(User::factory()->create(['password' => Hash::make('password')]));
+
+    Livewire::test(Security::class)
+        ->set('current_password', 'password')
+        ->set('password', 'new-password')
+        ->set('password_confirmation', 'different-password')
+        ->call('updatePassword')
+        ->assertHasErrors(['password' => 'confirmed'])
+        ->assertSeeText(__('validation.confirmed', ['attribute' => 'password']))
+        ->assertSet('current_password', '')
+        ->assertSet('password', '')
+        ->assertSet('password_confirmation', '');
+
     Notification::assertNothingSent();
 });
 
@@ -169,7 +190,12 @@ test('two factor setup requires a valid code and recovery codes are hidden until
     $page = Livewire::test(Security::class)->call('enable')->assertSet('showModal', true)
         ->assertSeeText('Setup key')->call('showVerificationIfNecessary')->assertSeeText('Enter your code');
     $this->mock(TwoFactorAuthenticationProvider::class)->shouldReceive('verify')->twice()->andReturn(false, true);
-    $page->set('code', '123456')->call('confirmTwoFactor')->assertHasErrors('code');
+    $page->set('code', '123456')->call('confirmTwoFactor')
+        ->assertHasErrors('code')
+        ->assertSeeText('The provided two factor authentication code was invalid.')
+        ->assertSet('code', '')
+        ->assertSet('showModal', true)
+        ->assertSet('showVerificationStep', true);
     expect($user->refresh()->hasEnabledTwoFactorAuthentication())->toBeFalse();
     $page->set('code', '234567')->call('confirmTwoFactor')->assertHasNoErrors()
         ->assertSet('showModal', false)->assertSet('manualSetupKey', '')->assertSet('qrCodeSvg', '')

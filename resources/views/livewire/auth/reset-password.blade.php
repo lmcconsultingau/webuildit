@@ -12,8 +12,8 @@
 
     <flux:field>
         <flux:label class="font-display text-lg! font-extrabold! text-slate-950">{{ __('Email address') }}</flux:label>
-        <flux:input name="email" type="email" :value="is_string($email) ? $email : ''" autocomplete="email" icon="envelope" required :autofocus="$errors->has('email')" />
-        <flux:error name="email" />
+        <flux:input name="email" aria-describedby="email-error" type="email" :value="is_string($email) ? $email : ''" autocomplete="email" icon="envelope" required :autofocus="$errors->has('email')" />
+        <flux:error name="email" id="email-error" />
     </flux:field>
 
     <x-new-password-fields :label="__('New password')" :confirmation-label="__('Confirm new password')" />

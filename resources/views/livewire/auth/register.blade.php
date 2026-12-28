@@ -10,21 +10,21 @@
     <div class="grid gap-5 @min-[32rem]/page:grid-cols-2">
         <flux:field>
             <flux:label class="font-display text-lg! font-extrabold! text-slate-950">{{ __('First name') }}</flux:label>
-            <flux:input name="first_name" :value="old('first_name')" autocomplete="given-name" maxlength="100" required :autofocus="$firstError === 'first_name'" />
-            <flux:error name="first_name" />
+            <flux:input name="first_name" aria-describedby="first-name-error" :value="old('first_name')" autocomplete="given-name" maxlength="100" required :autofocus="$firstError === 'first_name'" />
+            <flux:error name="first_name" id="first-name-error" />
         </flux:field>
 
         <flux:field>
             <flux:label class="font-display text-lg! font-extrabold! text-slate-950">{{ __('Last name') }}</flux:label>
-            <flux:input name="last_name" :value="old('last_name')" autocomplete="family-name" maxlength="100" required :autofocus="$firstError === 'last_name'" />
-            <flux:error name="last_name" />
+            <flux:input name="last_name" aria-describedby="last-name-error" :value="old('last_name')" autocomplete="family-name" maxlength="100" required :autofocus="$firstError === 'last_name'" />
+            <flux:error name="last_name" id="last-name-error" />
         </flux:field>
     </div>
 
     <flux:field>
         <flux:label class="font-display text-lg! font-extrabold! text-slate-950">{{ __('Email address') }}</flux:label>
-        <flux:input name="email" type="email" :value="old('email')" autocomplete="email" icon="envelope" maxlength="255" required :autofocus="$firstError === 'email'" />
-        <flux:error name="email" />
+        <flux:input name="email" aria-describedby="email-error" type="email" :value="old('email')" autocomplete="email" icon="envelope" maxlength="255" required :autofocus="$firstError === 'email'" />
+        <flux:error name="email" id="email-error" />
     </flux:field>
 
     <x-new-password-fields />

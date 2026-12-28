@@ -14,6 +14,7 @@ use App\Models\QuoteRequest;
 use App\Models\User;
 use App\Notifications\BookingAccessLink;
 use App\Notifications\ProfileEmailChange;
+use Dom\HTMLDocument;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Queue\Events\JobQueueing;
@@ -89,6 +90,35 @@ test('profile information can be updated without changing existing requests', fu
     Livewire::test(Profile::class)->set('mobile', '123')->call('updateProfileInformation')
         ->assertHasErrors('mobile')->set('mobile', '')->call('updateProfileInformation')->assertHasNoErrors();
     expect($user->refresh()->mobile)->toBeNull();
+});
+
+test('personal details fields describe their own errors when several changes are invalid', function () {
+    Notification::fake();
+    $this->actingAs(User::factory()->create());
+
+    $profile = Livewire::test(Profile::class)
+        ->set('first_name', ' ')
+        ->set('last_name', ' ')
+        ->set('email', 'invalid')
+        ->set('mobile', '123')
+        ->set('current_password', 'wrong')
+        ->call('updateProfileInformation')
+        ->assertHasErrors(['first_name', 'last_name', 'email', 'mobile', 'current_password']);
+
+    $page = HTMLDocument::createFromString($profile->html(), LIBXML_NOERROR);
+    foreach ([
+        'first_name' => __('validation.required', ['attribute' => 'first name']),
+        'last_name' => __('validation.required', ['attribute' => 'last name']),
+        'email' => __('validation.email', ['attribute' => 'email']),
+        'mobile' => 'Enter an Australian mobile number starting with 04 or +614.',
+        'current_password' => __('validation.current_password'),
+    ] as $name => $message) {
+        $field = $page->querySelector('input[name="'.$name.'"]');
+        $error = $page->getElementById($field->getAttribute('aria-describedby'));
+        expect(trim($error->textContent))->toBe($message);
+    }
+
+    Notification::assertNothingSent();
 });
 
 test('email is stored in lowercase so the user can still log in after confirming the new address', function () {
@@ -249,7 +279,15 @@ test('a failed booking link handoff leaves the profile and visit connected', fun
 
 test('correct password must be provided to delete account', function () {
     $this->actingAs($user = User::factory()->create());
-    Livewire::test(DeleteUserForm::class)
-        ->set('password', 'wrong-password')->call('deleteUser')->assertHasErrors(['password']);
+    $dialog = Livewire::test(DeleteUserForm::class)
+        ->set('password', 'wrong-password')->call('deleteUser')
+        ->assertHasErrors(['password'])->assertSet('password', '');
+
+    $page = HTMLDocument::createFromString($dialog->html(), LIBXML_NOERROR);
+    $password = $page->querySelector('input[name="password"]');
+    $error = $page->getElementById($password->getAttribute('aria-describedby'));
+    expect(trim($error->textContent))->toBe(__('validation.current_password'));
+
+    $dialog->call('clearPasswordError')->assertHasNoErrors();
     expect($user->fresh())->not->toBeNull();
 });

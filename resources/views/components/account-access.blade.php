@@ -15,7 +15,7 @@
             <x-auth-session-status role="status" class="mt-5 text-base! text-green-800!" :status="$status" />
 
             <form method="POST" action="{{ $action }}"
-                class="mt-7 grid gap-5 [&_[data-flux-error]]:text-red-700 [&_input[data-flux-control]]:min-h-12 [&_input[data-flux-control]]:text-base! [&_input[data-flux-control]:not([data-invalid])]:border-slate-500">
+                class="mt-7 grid gap-5 [&_input[data-flux-control]]:min-h-12 [&_input[data-flux-control]]:text-base!">
                 @csrf
 
                 {{ $slot }}

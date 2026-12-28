@@ -47,8 +47,7 @@
 
             try {
                 await window.Passkeys.register({ name: this.name.trim() });
-                this.name = this.getDefaultPasskeyName();
-                this.showForm = false;
+                this.closeForm();
                 await $wire.loadPasskeys();
             } catch (e) {
                 if (e.name !== 'UserCancelledError') {
@@ -58,10 +57,11 @@
                 this.loading = false;
             }
         },
-        cancel() {
+        closeForm() {
             this.showForm = false;
             this.name = this.getDefaultPasskeyName();
             this.error = null;
+            this.$nextTick(() => document.getElementById('add-passkey')?.focus());
         },
     }"
 >
@@ -70,7 +70,7 @@
     </template>
 
     <template x-if="supported && !showForm">
-        <flux:button variant="outline" icon="plus" x-on:click="showForm = true"
+        <flux:button id="add-passkey" variant="outline" icon="plus" x-on:click="showForm = true"
             class="min-h-12 w-full cursor-pointer rounded-xl! border-royal! text-base! font-semibold! text-royal! hover:bg-blue-50! @min-[30rem]/page:w-auto">
             {{ __('Add passkey') }}
         </flux:button>
@@ -87,7 +87,7 @@
                     <span x-show="!loading">{{ __('Save passkey') }}</span>
                     <span x-show="loading" x-cloak>{{ __('Saving…') }}</span>
                 </flux:button>
-                <flux:button type="button" variant="ghost" x-on:click="cancel()" x-bind:disabled="loading"
+                <flux:button type="button" variant="ghost" x-on:click="closeForm()" x-bind:disabled="loading"
                     class="min-h-12 cursor-pointer text-base! font-semibold! text-royal! hover:bg-blue-50!">
                     {{ __('Cancel') }}
                 </flux:button>

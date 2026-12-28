@@ -25,7 +25,7 @@
     </div>
 
     <div class="grid min-w-0 grid-cols-1 gap-8 [&_[data-flux-label]]:font-display [&_[data-flux-label]]:text-lg! [&_[data-flux-label]]:font-extrabold! [&_[data-flux-label]]:text-slate-950
-        [&_input[data-flux-control]]:min-h-12 [&_input[data-flux-control]]:text-base! [&_input[data-flux-control]:not([data-invalid])]:border-slate-400 [&_[data-flux-error]]:text-red-700">
+        [&_input[data-flux-control]]:min-h-12 [&_input[data-flux-control]]:text-base!">
         {{ $slot }}
     </div>
     <flux:toast.group>

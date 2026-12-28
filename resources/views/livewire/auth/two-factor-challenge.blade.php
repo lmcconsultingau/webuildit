@@ -12,8 +12,8 @@
         <div x-init="$nextTick(() => $el.querySelector('input:not([type=hidden])')?.focus())">
             <flux:field>
                 <flux:label class="font-display text-lg! font-extrabold! text-slate-950">{{ __('Authenticator code') }}</flux:label>
-                <flux:otp name="code" length="6" class="gap-2! [&_[data-flux-input]]:w-10! @min-[24rem]/page:[&_[data-flux-input]]:w-12!" />
-                <flux:error name="code" />
+                <flux:otp name="code" aria-describedby="code-error" length="6" class="gap-2! [&_[data-flux-input]]:w-10! @min-[24rem]/page:[&_[data-flux-input]]:w-12!" />
+                <flux:error name="code" id="code-error" />
             </flux:field>
         </div>
     </template>
@@ -21,9 +21,9 @@
     <template x-if="recovery">
         <flux:field>
             <flux:label class="font-display text-lg! font-extrabold! text-slate-950">{{ __('Recovery code') }}</flux:label>
-            <flux:input name="recovery_code" autocomplete="one-time-code" autocapitalize="none" spellcheck="false"
+            <flux:input name="recovery_code" aria-describedby="recovery-code-error" autocomplete="one-time-code" autocapitalize="none" spellcheck="false"
                 required x-init="$nextTick(() => $el.focus())" />
-            <flux:error name="recovery_code" />
+            <flux:error name="recovery_code" id="recovery-code-error" />
         </flux:field>
     </template>
 

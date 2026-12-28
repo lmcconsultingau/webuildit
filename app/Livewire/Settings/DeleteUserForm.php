@@ -19,6 +19,11 @@ class DeleteUserForm extends Component
 
     public string $password = '';
 
+    public function clearPasswordError(): void
+    {
+        $this->resetValidation('password');
+    }
+
     /**
      * Delete the currently authenticated user.
      */

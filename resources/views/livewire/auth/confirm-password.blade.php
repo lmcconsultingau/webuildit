@@ -6,9 +6,9 @@
 
     <flux:field>
         <flux:label class="font-display text-lg! font-extrabold! text-slate-950">{{ __('Current password') }}</flux:label>
-        <flux:input name="password" type="password" autocomplete="current-password" icon="lock-closed" required viewable
+        <flux:input name="password" aria-describedby="password-error" type="password" autocomplete="current-password" icon="lock-closed" required viewable
             :autofocus="$errors->has('password')" />
-        <flux:error name="password" />
+        <flux:error name="password" id="password-error" />
     </flux:field>
 
     <x-slot:footer>

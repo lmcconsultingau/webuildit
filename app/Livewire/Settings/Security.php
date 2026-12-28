@@ -242,9 +242,14 @@ class Security extends Component
      */
     public function confirmTwoFactor(ConfirmTwoFactorAuthentication $confirmTwoFactorAuthentication): void
     {
-        $this->validate();
+        try {
+            $this->validate();
+            $confirmTwoFactorAuthentication(auth()->user(), $this->code);
+        } catch (ValidationException $e) {
+            $this->reset('code');
 
-        $confirmTwoFactorAuthentication(auth()->user(), $this->code);
+            throw $e;
+        }
 
         $this->closeModal();
 
