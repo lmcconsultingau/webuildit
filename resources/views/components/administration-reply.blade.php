@@ -25,7 +25,8 @@
             </div>
         @else
             <form wire:key="reply-form" wire:submit="previewReview" class="grid grid-cols-1 gap-4 [&_[data-flux-control]]:text-base!">
-                <flux:textarea wire:model="message" rows="5" maxlength="5000" required :label="__('Your reply')" />
+                <flux:textarea wire:model="message" rows="5" maxlength="5000" required :label="__('Your reply')"
+                    error:id="reply-error" aria-describedby="reply-error" />
                 <flux:button type="submit" variant="primary" class="min-h-12 cursor-pointer rounded-xl! bg-sunshine! font-display text-base! font-extrabold! text-slate-950! hover:bg-yellow-300!">
                     {{ __('Preview reply') }}
                 </flux:button>
@@ -37,7 +38,7 @@
         <flux:error name="review" />
     </div>
 @else
-    <flux:button wire:click="replyToCustomer" variant="primary" class="min-h-12 cursor-pointer rounded-xl! bg-sunshine! font-display text-base! font-extrabold! text-slate-950! hover:bg-yellow-300!">
+    <flux:button wire:click="replyToCustomer" data-form-action="reply" variant="primary" class="min-h-12 cursor-pointer rounded-xl! bg-sunshine! font-display text-base! font-extrabold! text-slate-950! hover:bg-yellow-300!">
         {{ __('Reply to customer') }}
     </flux:button>
 @endif

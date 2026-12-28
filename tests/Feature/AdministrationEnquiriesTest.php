@@ -103,7 +103,15 @@ test('an administrator can preview a reply and send the customer a private link'
         ->set('message', $reply)->call('previewReview')->assertHasNoErrors()
         ->assertSeeTextInOrder(['Reply preview', $enquiry->details['email'], $reply, 'Send reply', 'Send and resolve', 'Edit reply']);
     Notification::assertNothingSent();
-    $page->call('sendReview', $resolve)->assertHasNoErrors()->assertRedirect(route('administration.enquiries.show', $enquiry));
+    $url = route('administration.enquiries.show', $enquiry);
+    $page->call('sendReview', $resolve)->assertHasNoErrors()->assertRedirect($url);
+    session()->save();
+
+    $response = $this->get($url)->assertOk();
+    $confirmation = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR)
+        ->querySelector('[role="status"][tabindex="-1"][autofocus]');
+    expect($confirmation?->textContent)->toContain('Reply saved');
+    $this->get($url)->assertOk()->assertDontSee('Reply saved');
 
     expect($enquiry->refresh()->stage)->toBe($resolve ? EnquiryStage::Resolved : EnquiryStage::AwaitingCustomer)
         ->and($enquiry->unread)->toBeTrue()
@@ -129,9 +137,14 @@ test('only the current validated preview can be sent and cancelling clears the r
     Notification::fake();
     signInToEnquiries();
     $enquiry = Enquiry::factory()->create(['stage' => EnquiryStage::AwaitingCustomer]);
-    Livewire::test(AdministrationEnquiryDetails::class, ['enquiry' => $enquiry])
-        ->call('replyToCustomer')->set('message', '   ')->call('previewReview')->assertHasErrors(['message' => 'required'])
-        ->set('message', str_repeat('a', 5001))->call('previewReview')->assertHasErrors(['message' => 'max'])
+    $form = Livewire::test(AdministrationEnquiryDetails::class, ['enquiry' => $enquiry])
+        ->call('replyToCustomer')->set('message', '   ')->call('previewReview')->assertHasErrors(['message' => 'required']);
+
+    $page = HTMLDocument::createFromString($form->html(), LIBXML_NOERROR);
+    $reply = $page->querySelector('textarea[name="message"]');
+    expect(trim($page->getElementById($reply->getAttribute('aria-describedby'))->textContent))->toBe('Enter a reply to the customer.');
+
+    $form->set('message', str_repeat('a', 5001))->call('previewReview')->assertHasErrors(['message' => 'max'])
         ->set('message', 'Draft')->call('previewReview')->assertSet('preview', 'Draft')
         ->set('message', 'Changed')->call('sendReview', true)->assertHasErrors('review')
         ->call('cancelReview')->assertSet('message', '')->assertSet('preview', null)

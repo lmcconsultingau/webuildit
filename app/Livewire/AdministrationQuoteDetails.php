@@ -242,7 +242,11 @@ class AdministrationQuoteDetails extends Component
 
     private function focusReview(): void
     {
-        $heading = $this->action === 'reply' ? 'reply-heading' : 'review-heading';
+        $heading = match ($this->action) {
+            'reply' => 'reply-heading',
+            'approval' => 'approval-heading',
+            default => 'review-heading',
+        };
         $this->js("document.getElementById('{$heading}')?.focus()");
     }
 

@@ -21,9 +21,7 @@
         </div>
     </header>
 
-    @if (session('administration.quote.status'))
-        <flux:callout variant="success" icon="check-circle" :heading="session('administration.quote.status')" />
-    @endif
+    <x-success-message :message="session('administration.quote.status')" icon="check-circle" />
     <flux:error name="submission" />
 
     <div class="grid grid-cols-1 items-start gap-5 @3xl/page:grid-cols-[minmax(0,3fr)_minmax(18rem,2fr)] @3xl/page:gap-6 [&_[data-flux-card]]:rounded-2xl [&_[data-flux-card]]:p-5 @3xl/page:[&_[data-flux-card]]:p-6 [&_h2]:font-display [&_h2]:text-2xl! [&_h2]:font-extrabold! [&_h2]:tracking-tight [&_h2]:text-slate-950">
@@ -92,7 +90,7 @@
                     </div>
                 @elseif ($stage === QuoteStage::Spam)
                     <p class="text-slate-700">{{ __('The customer can’t access this request while it’s in Spam.') }}</p>
-                    <flux:button wire:click="restoreFromSpam" class="min-h-12 cursor-pointer rounded-xl! border-royal! font-display text-base! font-bold! text-royal! hover:bg-blue-50!">
+                    <flux:button wire:click="restoreFromSpam" data-form-action="restore" class="min-h-12 cursor-pointer rounded-xl! border-royal! font-display text-base! font-bold! text-royal! hover:bg-blue-50!">
                         {{ __('Restore request') }}
                     </flux:button>
                 @elseif ($stage === QuoteStage::Review && $action !== 'reply' && $preview)
@@ -103,10 +101,12 @@
                             <x-decline-reason :$reasons />
                             <flux:textarea wire:model="message" rows="5" maxlength="5000" required
                                 :label="__('Message to customer')"
+                                description:id="message-hint" error:id="message-error" aria-describedby="message-hint message-error"
                                 :description="__('You can edit the suggested message before sending.')" />
                         @elseif ($action === 'information')
                             <flux:textarea wire:model="message" rows="5" maxlength="5000" required
                                 :label="__('What information do you need?')"
+                                description:id="message-hint" error:id="message-error" aria-describedby="message-hint message-error"
                                 :description="__('The customer can reply with a message, photos and product links.')" />
                         @else
                             @include('livewire.estimate-fields', ['metres' => $job['metres'] ?? null])
@@ -147,17 +147,17 @@
                 @else
                     <p class="text-slate-700">{{ $quote->version() ? __('No current estimate.') : __('No estimate sent.') }}</p>
                     @if ($stage === QuoteStage::Review)
-                        <flux:button wire:click="prepareEstimate" variant="primary" class="min-h-12 cursor-pointer rounded-xl! bg-sunshine! font-display text-base! font-extrabold! text-slate-950! hover:bg-yellow-300!">
+                        <flux:button wire:click="prepareEstimate" data-form-action="estimate" variant="primary" class="min-h-12 cursor-pointer rounded-xl! bg-sunshine! font-display text-base! font-extrabold! text-slate-950! hover:bg-yellow-300!">
                             {{ __('Prepare estimate') }}
                         </flux:button>
-                        <flux:button wire:click="requestInformation" class="min-h-12 cursor-pointer rounded-xl! border-royal! font-display text-base! font-bold! text-royal! hover:bg-blue-50!">
+                        <flux:button wire:click="requestInformation" data-form-action="information" class="min-h-12 cursor-pointer rounded-xl! border-royal! font-display text-base! font-bold! text-royal! hover:bg-blue-50!">
                             {{ __('Request information') }}
                         </flux:button>
-                        <flux:button wire:click="unableToAssist" variant="ghost" class="min-h-11 cursor-pointer rounded-xl! font-display text-base! font-bold! text-red-700! hover:bg-red-50!">
+                        <flux:button wire:click="unableToAssist" data-form-action="decline" variant="ghost" class="min-h-11 cursor-pointer rounded-xl! font-display text-base! font-bold! text-red-700! hover:bg-red-50!">
                             {{ __('Unable to assist') }}
                         </flux:button>
                         <div class="grid border-t border-slate-200 pt-3">
-                            <flux:button wire:click="markAsSpam" variant="ghost" class="min-h-11 cursor-pointer rounded-xl! font-bold! text-slate-700! hover:bg-slate-100!">
+                            <flux:button wire:click="markAsSpam" data-form-action="spam" variant="ghost" class="min-h-11 cursor-pointer rounded-xl! font-bold! text-slate-700! hover:bg-slate-100!">
                                 {{ __('Mark as spam') }}
                             </flux:button>
                         </div>
@@ -249,3 +249,6 @@
         </div>
     </div>
 </div>
+
+@include('partials.form-error-focus')
+@include('partials.return-action-focus', ['cancelMethod' => 'cancelReview'])

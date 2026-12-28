@@ -23,8 +23,9 @@
                 </flux:modal.trigger>
             @endforeach
         </div>
-        <flux:modal :name="$name" aria-labelledby="{{ $name }}-title" class="w-full min-w-0! max-w-[min(56rem,94%)]! rounded-2xl! p-4! sm:p-6! [&_button:enabled]:cursor-pointer">
-            <flux:heading id="{{ $name }}-title" level="2" class="mb-4 pr-10" aria-live="polite">
+        <flux:modal :name="$name" class="w-full min-w-0! max-w-[min(56rem,94%)]! rounded-2xl! p-4! sm:p-6! [&_button:enabled]:cursor-pointer"
+            x-init="$el.querySelector('dialog').setAttribute('aria-labelledby', '{{ $name }}-title')">
+            <flux:heading id="{{ $name }}-title" level="2" tabindex="-1" autofocus class="mb-4 pr-10" aria-live="polite">
                 {{ __('Photo') }} <span x-text="current + 1"></span> {{ __('of') }} {{ count($photos) }}
             </flux:heading>
             @foreach ($photos as $url)
@@ -32,9 +33,10 @@
                     class="max-h-[62dvh] w-full rounded-xl object-contain" alt="{{ __('Job photo :number', ['number' => $loop->iteration]) }}">
             @endforeach
             @if (count($photos) > 1)
-                <div class="mt-4 flex justify-between gap-2">
-                    <flux:button icon="chevron-left" x-on:click="current--" x-bind:disabled="current === 0" class="min-h-11 cursor-pointer border-royal! text-royal! disabled:cursor-not-allowed">{{ __('Previous') }}</flux:button>
-                    <flux:button icon:trailing="chevron-right" x-on:click="current++" x-bind:disabled="current === {{ count($photos) - 1 }}" class="min-h-11 cursor-pointer border-royal! text-royal! disabled:cursor-not-allowed">{{ __('Next') }}</flux:button>
+                <div class="mt-4 flex justify-between gap-2"
+                    x-on:click.capture="if ($event.target.closest('[aria-disabled=true]')) $event.stopPropagation()">
+                    <flux:button icon="chevron-left" x-on:click="current--" x-bind:aria-disabled="current === 0" class="min-h-11 cursor-pointer border-royal! text-royal! aria-disabled:cursor-not-allowed! aria-disabled:opacity-50">{{ __('Previous') }}</flux:button>
+                    <flux:button icon:trailing="chevron-right" x-on:click="current++" x-bind:aria-disabled="current === {{ count($photos) - 1 }}" class="min-h-11 cursor-pointer border-royal! text-royal! aria-disabled:cursor-not-allowed! aria-disabled:opacity-50">{{ __('Next') }}</flux:button>
                 </div>
             @endif
         </flux:modal>

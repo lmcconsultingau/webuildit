@@ -14,9 +14,7 @@
             <span class="text-sm font-medium text-slate-700">{{ __('Received') }} {{ $enquiry->created_at->timezone('Australia/Melbourne')->format('j F Y, g:i a') }}</span>
         </div>
     </header>
-    @if (session('administration.enquiry.status'))
-        <flux:callout variant="success" icon="check-circle" :heading="session('administration.enquiry.status')" />
-    @endif
+    <x-success-message :message="session('administration.enquiry.status')" icon="check-circle" />
     <div class="grid grid-cols-1 items-start gap-5 @3xl/page:grid-cols-[minmax(0,3fr)_minmax(18rem,2fr)] @3xl/page:gap-6 [&_[data-flux-card]]:rounded-2xl [&_[data-flux-card]]:p-5 @3xl/page:[&_[data-flux-card]]:p-6 [&_h2]:font-display [&_h2]:text-2xl! [&_h2]:font-extrabold! [&_h2]:tracking-tight [&_h2]:text-slate-950">
         <flux:card class="grid grid-cols-1 gap-4">
             <flux:heading level="2">{{ $enquiry->subject }}</flux:heading>
@@ -59,21 +57,21 @@
                 </div>
             @elseif ($enquiry->canRestoreFromSpam())
                 <p class="text-slate-700">{{ __('The customer can’t access this enquiry while it’s in Spam.') }}</p>
-                <flux:button wire:click="restoreFromSpam" class="min-h-12 cursor-pointer rounded-xl! border-royal! font-display text-base! font-bold! text-royal! hover:bg-blue-50!">
+                <flux:button wire:click="restoreFromSpam" data-form-action="restore" class="min-h-12 cursor-pointer rounded-xl! border-royal! font-display text-base! font-bold! text-royal! hover:bg-blue-50!">
                     {{ __('Restore enquiry') }}
                 </flux:button>
             @else
                 @if ($enquiry->canReplyAsBusiness())
                     <x-administration-reply :editing="$action === 'reply'" :$preview :email="$enquiry->details['email']" can-resolve />
                     @if ($action === null)
-                        <flux:button wire:click="markAsResolved" class="min-h-12 cursor-pointer rounded-xl! border-royal! font-display text-base! font-bold! text-royal! hover:bg-blue-50!">
+                        <flux:button wire:click="markAsResolved" data-form-action="resolve" class="min-h-12 cursor-pointer rounded-xl! border-royal! font-display text-base! font-bold! text-royal! hover:bg-blue-50!">
                             {{ __('Mark as resolved') }}
                         </flux:button>
                     @endif
                 @endif
                 @if ($action === null && $enquiry->canMarkAsSpam())
                     <div class="grid border-t border-slate-200 pt-3">
-                        <flux:button wire:click="markAsSpam" variant="ghost" class="min-h-11 cursor-pointer rounded-xl! font-bold! text-slate-700! hover:bg-slate-100!">
+                        <flux:button wire:click="markAsSpam" data-form-action="spam" variant="ghost" class="min-h-11 cursor-pointer rounded-xl! font-bold! text-slate-700! hover:bg-slate-100!">
                             {{ __('Mark as spam') }}
                         </flux:button>
                     </div>
@@ -99,3 +97,6 @@
         </div>
     </div>
 </div>
+
+@include('partials.form-error-focus')
+@include('partials.return-action-focus', ['cancelMethod' => 'cancelReview'])
